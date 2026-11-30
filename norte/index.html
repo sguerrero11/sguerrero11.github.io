@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Norte · Brasil em família | 2027</title>
+<meta name="description" content="Roteiro em família pelo Nordeste do Brasil: Natal, Pipa, João Pessoa, Olinda/Recife (Carnaval), Porto de Galinhas, Maragogi, Milagres e Maceió — 28 jan a 24 fev 2027.">
+<meta name="theme-color" content="#0a8f8f">
+<meta property="og:title" content="Norte · Brasil em família | 2027">
+<meta property="og:description" content="Sol, praia e Carnaval — 27 noites, 8 bases, de carro pelo Nordeste.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<link rel="canonical" href="https://sguerrero11.github.io/norte/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Source+Sans+3:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#fff7ea;--ink:#0e2f3a;--muted:#55707a;--card:#ffffff;--line:#f0e3cc;
+  --teal:#0a8f8f;--coral:#ff6b4a;--sun:#ffb627;--mint:#d9f3ec;--deep:#0b3a47;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1f27;--ink:#f4efe4;--muted:#9bb5bb;--card:#112f3a;--line:#1d4553;
+    --mint:#123f46;--deep:#06161c;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1f27;--ink:#f4efe4;--muted:#9bb5bb;--card:#112f3a;--line:#1d4553;
+  --mint:#123f46;--deep:#06161c;color-scheme:dark;
+}
+html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.55 "Source Sans 3",system-ui,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0}
+.skip{
+  position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;
+}
+.skip:focus{
+  left:12px;top:12px;width:auto;height:auto;z-index:100;
+  padding:10px 14px;background:var(--deep);color:#fff;border-radius:10px;
+}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 5% calc(10px + env(safe-area-inset-top,0px));
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.back{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 14px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);
+  color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;
+}
+.back:hover,.back:focus-visible{border-color:var(--teal);outline:2px solid var(--teal);outline-offset:2px}
+.back svg{flex:0 0 auto}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top-actions a,.theme-btn{
+  font:700 13px/1 "Source Sans 3",system-ui,sans-serif;
+  color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:999px;border:0;background:transparent;cursor:pointer;
+}
+.top-actions a:hover,.theme-btn:hover{color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
+.hero{
+  position:relative;overflow:hidden;color:#fff;
+  padding:56px 7% 120px;
+  background:linear-gradient(170deg,#ff6b4a 0%,#ffb627 38%,#0a8f8f 72%,#0b3a47 100%);
+}
+.sun{
+  position:absolute;right:-60px;top:-60px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,#fff6 0,#ffe7a000 70%);pointer-events:none;
+}
+.kicker{text-transform:uppercase;letter-spacing:.25em;font-size:12px;font-weight:800}
+.hero h1{
+  font-size:clamp(44px,10vw,104px);line-height:.95;font-weight:900;
+  margin:16px 0;max-width:900px;text-shadow:0 4px 24px #0b3a4755;
+}
+.hero p{font-size:19px;max-width:620px;margin:0 0 28px}
+.stats{display:flex;flex-wrap:wrap;gap:12px}
+.stat{
+  padding:12px 18px;border-radius:999px;background:#0b3a4766;
+  border:1px solid #fff6;backdrop-filter:blur(6px);
+}
+.stat b{font-size:17px}.stat small{opacity:.9;margin-left:6px}
+.wave{position:absolute;left:0;bottom:-1px;width:100%;height:70px}
+.wave path{fill:var(--bg)}
+main{max-width:1040px;margin:0 auto;padding:8px 6% 48px}
+section{margin:44px 0}
+h2{font-size:clamp(28px,5vw,40px);margin-bottom:18px}
+h2 span{color:var(--coral)}
+.route{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stop{
+  position:relative;background:var(--card);border:1px solid var(--line);
+  border-radius:20px;padding:20px 18px 18px;
+}
+.stop .n{font:900 44px/1 Fraunces,Georgia,serif;color:var(--sun);opacity:.9;display:block}
+.stop small{display:block;color:var(--teal);font-weight:800;font-size:12px;letter-spacing:.06em;margin-top:6px}
+.stop b{display:block;font-size:18px;margin:2px 0}
+.stop span{color:var(--muted);font-size:13px}
+.stop.hl{background:linear-gradient(145deg,var(--coral),var(--sun));color:#fff;border:0}
+.stop.hl small,.stop.hl span{color:#fff}
+.stop.hl .n{color:#fff6}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card.mint{background:var(--mint)}
+ul{padding-left:20px;margin:8px 0 0}li{margin:6px 0}
+.timeline{display:grid;gap:14px}
+.item{
+  display:grid;grid-template-columns:150px 1fr;gap:16px;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;
+  padding:18px 20px;border-left:6px solid var(--teal);
+}
+.item:nth-child(even){border-left-color:var(--coral)}
+.date{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
+.item p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.pass{
+  display:grid;grid-template-columns:1fr auto;background:var(--deep);
+  color:#fff;border-radius:22px;overflow:hidden;
+}
+.pass .a{padding:22px}
+.pass .b{
+  padding:22px;border-left:2px dashed #ffffff55;
+  display:flex;flex-direction:column;justify-content:center;text-align:center;background:#ffffff0f;
+}
+.pass small{color:#9fd9d0;letter-spacing:.08em;font-weight:800;font-size:11px;text-transform:uppercase}
+.pass strong{display:block;font:900 34px/1.1 Fraunces,Georgia,serif;margin:8px 0}
+.pass p{margin:4px 0;font-size:14px}
+.note{
+  background:#ff6b4a1f;border-left:4px solid var(--coral);
+  padding:12px 16px;margin:14px 0;border-radius:0 12px 12px 0;
+}
+.muted{color:var(--muted)}
+footer{
+  background:var(--deep);color:#b9d3d6;
+  padding:28px 7% calc(28px + env(safe-area-inset-bottom,0px));
+  font-size:13px;text-align:center;
+}
+.footer-back{
+  display:inline-flex;align-items:center;gap:8px;margin-top:16px;
+  padding:10px 16px;border-radius:999px;
+  background:#ffffff18;color:#fff;text-decoration:none;font-weight:700;
+}
+.footer-back:hover{background:#ffffff28}
+@media(max-width:700px){
+  .cols{grid-template-columns:1fr}
+  .item{grid-template-columns:1fr;gap:2px}
+  .hero{padding-top:40px}
+  .top-actions a:not(.keep){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+@media print{
+  .topbar,.theme-btn,.footer-back{display:none!important}
+  .hero,.pass,footer{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .card,.stop,.item,.pass{break-inside:avoid}
+  h2{break-after:avoid}
+  .hero{padding-bottom:90px;min-height:1040px;display:flex;flex-direction:column;justify-content:center}
+  section{margin:30px 0}
+  .route-sec,.flights-sec{break-inside:avoid}
+  .pb{break-before:page}
+  .hero .stats{margin-bottom:40px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir ao conteúdo</a>
+
+<nav class="topbar" aria-label="Navegação da página">
+  <a class="back" href="../" title="Voltar à página inicial">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M10.5 2.5 5 8l5.5 5.5 1.1-1.1L7.2 8l4.4-4.4-1.1-1.1Z"/>
+    </svg>
+    Voltar ao início
+  </a>
+  <div class="top-actions">
+    <a href="#rota">Rota</a>
+    <a href="#paradas">Paradas</a>
+    <a href="#voos">Voos</a>
+    <a href="#dicas">Dicas</a>
+    <button type="button" class="theme-btn" id="theme-btn" aria-label="Alternar tema claro ou escuro">Tema</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="kicker">Viagem em família · Nordeste do Brasil</div>
+  <h1>Sol, praia &amp; Carnaval</h1>
+  <p>Uma rota por Rio Grande do Norte, Paraíba, Pernambuco e Alagoas: praias, natureza, passeios e muito tempo para curtir juntos.</p>
+  <div class="stats">
+    <div class="stat"><b>28 jan – 24 fev</b><small>2027</small></div>
+    <div class="stat"><b>27 noites</b><small>8 bases</small></div>
+    <div class="stat"><b>De carro</b><small>2 trechos de aluguel</small></div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C150 80 300 0 450 30 S750 75 900 35 1050 5 1200 40 V70 H0Z"/></svg>
+</header>
+
+<main id="conteudo">
+<section class="route-sec pb" id="rota">
+  <h2>A <span>rota</span></h2>
+  <div class="route">
+    <div class="stop"><span class="n" aria-hidden="true">1</span><small>28–30 JAN</small><b>Natal</b><span>2 noites · RN</span></div>
+    <div class="stop"><span class="n" aria-hidden="true">2</span><small>30 JAN–2 FEV</small><b>Pipa</b><span>3 noites · RN</span></div>
+    <div class="stop"><span class="n" aria-hidden="true">3</span><small>2–4 FEV</small><b>João Pessoa</b><span>2 noites · PB</span></div>
+    <div class="stop hl"><span class="n" aria-hidden="true">4</span><small>4–11 FEV</small><b>Olinda / Recife</b><span>7 noites · PE · Carnaval!</span></div>
+    <div class="stop"><span class="n" aria-hidden="true">5</span><small>11–14 FEV</small><b>Porto de Galinhas</b><span>3 noites · PE</span></div>
+    <div class="stop hl"><span class="n" aria-hidden="true">6</span><small>14–18 FEV</small><b>Salinas Maragogi</b><span>4 noites · AL · all inclusive</span></div>
+    <div class="stop"><span class="n" aria-hidden="true">7</span><small>18–21 FEV</small><b>São Miguel dos Milagres</b><span>3 noites · AL</span></div>
+    <div class="stop"><span class="n" aria-hidden="true">8</span><small>21–24 FEV</small><b>Maceió</b><span>3 noites · AL</span></div>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="card mint">
+    <h3>O essencial</h3>
+    <ul>
+      <li><b>Única hospedagem all inclusive:</b> Salinas Maragogi, de 14 a 18 de fevereiro.</li>
+      <li>Depois, hospedagem convencional em Milagres e Maceió.</li>
+      <li>Base fixa em Olinda/Recife durante o Carnaval, sem depender do carro nos centros.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Ritmo de férias</h3>
+    <ul>
+      <li>Atividades alternadas com pausas, sombra, hidratação e horários flexíveis.</li>
+      <li>Piscinas naturais e jangadas dependem da maré baixa e das condições do mar.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="paradas">
+  <h2>O que fazer em <span>cada parada</span></h2>
+  <div class="timeline">
+    <div class="item"><div class="date">28–30 jan · Natal</div><div><h3>Ponta Negra e Genipabu</h3><p>Primeira tarde na orla de Ponta Negra, com vista para o Morro do Careca. No dia seguinte, dunas e lagoas de Genipabu; passeio de buggy com condutor credenciado e modalidade adequada às crianças.</p></div></div>
+    <div class="item"><div class="date">30 jan–2 fev · Pipa</div><div><h3>Praias, mirantes e golfinhos</h3><p>Praia do Madeiro, Praia do Amor e mirantes. Os golfinhos podem ser vistos da praia, mas são animais selvagens e o avistamento não é garantido. Alguns acessos têm escadas.</p></div></div>
+    <div class="item"><div class="date">2–4 fev · João Pessoa</div><div><h3>Centro histórico e pôr do sol</h3><p>Praça Antenor Navarro, igrejas e ruas históricas; Cabo Branco e o farol. Pôr do sol na Praia do Jacaré, confirmando horário e acesso.</p></div></div>
+    <div class="item"><div class="date">4–11 fev · Olinda / Recife</div><div><h3>Carnaval e descanso</h3><p>Alto da Sé, mirantes e ladeiras coloridas de Olinda. Galo da Madrugada em Recife no sábado 6 (desfile anunciado das 9h às 18h). Carnaval de Olinda no domingo 7 e nos dias seguintes. Quarta 10: dia tranquilo.</p></div></div>
+    <div class="item"><div class="date">11–14 fev · Porto de Galinhas</div><div><h3>Piscinas naturais e Carneiros</h3><p>Piscinas naturais de Porto de Galinhas, se a maré ajudar. Reserve um dia inteiro para a Praia dos Carneiros e sua capelinha à beira-mar; passeio de barco opcional.</p></div></div>
+    <div class="item"><div class="date">14–18 fev · Salinas Maragogi</div><div><h3>Quatro noites de resort</h3><p>Praia, piscinas, refeições e atividades do resort. O Clubinho do Siri é indicado para crianças de 4 a 12 anos; a criança de 2 anos precisa de acompanhamento de um adulto. A baby pantry não é cuidado infantil supervisionado.</p></div></div>
+    <div class="item"><div class="date">18–21 fev · Milagres</div><div><h3>Patacho, Toque e peixes-bois</h3><p>Praia do Patacho e piscinas naturais conforme a maré; Praia do Toque ou Porto da Rua. Passeio autorizado em Tatuamunha para ver os peixes-bois; confirmar se aceitam crianças pequenas. O avistamento não é garantido.</p></div></div>
+    <div class="item"><div class="date">21–24 fev · Maceió</div><div><h3>Pajuçara, Ponta Verde e Ipioca</h3><p>Dias flexíveis de praia e passeio pela orla. Jangada opcional em Pajuçara, conforme a maré; alternativa: bate-volta até Ipioca. No dia 24, check-out, devolução do carro e voo de volta.</p></div></div>
+  </div>
+</section>
+
+<section class="flights-sec" id="voos">
+  <h2>Os <span>voos</span></h2>
+  <div class="cols">
+    <div class="pass"><div class="a"><small>Ida · quinta, 28 de janeiro</small><strong>GIG → NAT</strong><p>Sai do Rio 07:40<br>Chega a Natal 10:45</p></div><div class="b"><small>GOL</small><b>G3 1964</b><small>Direto · 3h05</small></div></div>
+    <div class="pass"><div class="a"><small>Volta · quarta, 24 de fevereiro</small><strong>MCZ → GIG</strong><p>Sai de Maceió 17:30<br>Chega ao Rio 20:15</p></div><div class="b"><small>GOL</small><b>G3 2079</b><small>Direto · 2h45</small></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Carros e <span>traslados</span></h2>
+  <div class="card">
+    <div class="cols">
+      <div><h3>1º aluguel · Natal → Recife/Olinda</h3><p class="muted">Retirada no aeroporto de Natal em 28/01. Para Natal, Pipa e João Pessoa. Devolução em Recife/Olinda na chegada, em 04/02, se a locadora permitir e as condições estiverem confirmadas.</p></div>
+      <div><h3>2º aluguel · Recife → Maceió</h3><p class="muted">Retirada em 11/02, na saída de Olinda/Recife. Para Porto de Galinhas, Salinas, Milagres e Maceió. Devolução no aeroporto de Maceió em 24/02.</p></div>
+    </div>
+    <div class="note"><b>Durante o Carnaval:</b> não conte com o carro nos centros de Olinda e Recife. Combine traslados e a volta à hospedagem com antecedência: haverá bloqueios e mudanças no trânsito.</div>
+    <p class="muted">Confirmar com as locadoras horários, categoria, cadeirinhas, política de devolução em outra cidade, taxas e local exato de retirada/entrega.</p>
+  </div>
+</section>
+
+<section id="dicas">
+  <h2>Dicas <span>para a família</span></h2>
+  <div class="cols">
+    <div class="card"><h3>Mar e piscinas naturais</h3><ul><li>Consulte a tábua de marés antes de fechar os passeios.</li><li>Confirme operador, duração, preço, coletes e idade mínima.</li><li>Siga as orientações locais; o mar pode mudar.</li></ul></div>
+    <div class="card"><h3>Com as crianças</h3><ul><li>Faça pausas nas horas de mais calor; leve água, protetor solar e sombra.</li><li>No Carnaval, evite multidões e trajetos longos com crianças pequenas.</li><li>Para peixes-bois e jangadas, confirme se a criança de 2 anos pode ir e quais são as medidas de segurança.</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Falta <span>confirmar</span></h2>
+  <div class="card mint"><ul>
+    <li>Horários e condições de check-in/check-out; possibilidade de guardar bagagem.</li>
+    <li>Endereços, estacionamento e acessos das hospedagens.</li>
+    <li>Aluguéis de carro: devolução em Recife e Maceió, cadeirinhas e horários.</li>
+    <li>Programa e regras atuais do Clubinho do Siri em Salinas.</li>
+    <li>Tábua de marés e reservas de passeios em Porto, Maragogi e Milagres.</li>
+    <li>Programação oficial do Carnaval e transporte para Olinda/Recife.</li>
+  </ul></div>
+</section>
+</main>
+
+<footer>
+  <b>Roteiro em família · Nordeste do Brasil · 28/01–24/02/2027</b><br>
+  Resumo do plano compartilhado. Eventos, marés, acessos, serviços infantis e passeios devem ser reconfirmados perto da data. Detalhes de hospedagem fora de Salinas e alguns serviços de aluguel/passeios ainda podem estar sujeitos a confirmação.
+  <div>
+    <a class="footer-back" href="../">← Voltar ao início</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("theme-btn");
+  var key = "norte-theme";
+  var saved = localStorage.getItem(key);
+  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  function label() {
+    var t = root.getAttribute("data-theme");
+    if (t === "dark") return "Tema claro";
+    if (t === "light") return "Tema escuro";
+    return "Tema";
+  }
+  function sync() { if (btn) btn.textContent = label(); }
+  sync();
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : cur === "light" ? "dark" : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark");
+    root.setAttribute("data-theme", next);
+    localStorage.setItem(key, next);
+    sync();
+  });
+})();
+</script>
+</body>
+</html>

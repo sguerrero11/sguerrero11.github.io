@@ -55,6 +55,9 @@
   var unlockPlayOnGestureBound = false;
   /** Explicit user pause of home elevator this session — not leave-home stop */
   var homePausedByUser = false;
+  /** Suppress pause-handler clearing wantPlaying during muted autoplay recovery */
+  var autoplayRecovering = false;
+  var homeAutoplayReadyBound = false;
 
   function isHomePath() {
     var p = location.pathname || "/";
@@ -138,8 +141,8 @@
       saveState();
     });
     audio.addEventListener("pause", function () {
-      /* pagehide path sets wantPlaying before pause; keep it */
-      if (!document.hidden) {
+      /* pagehide / autoplay-recovery paths keep wantPlaying armed */
+      if (!document.hidden && !autoplayRecovering) {
         state.wantPlaying = false;
       }
       state.t = audio.currentTime || 0;
@@ -286,53 +289,171 @@
     addGestureListeners(unlock);
   }
 
-  function afterMutedAutoplay() {
-    /* Best-effort unmute; always arm gesture unmute for strict autoplay policies */
-    try {
-      audio.muted = false;
-    } catch (e) {
-      /* ignore */
-    }
-    bindUnmuteOnGesture();
+  function afterMutedAutoplaySuccess() {
     state.wantPlaying = true;
+    /* Stay in recovering until unmute settle finishes (policy may pause briefly) */
+    autoplayRecovering = true;
     updateUI();
     notifyLocals();
     saveState();
+    /* Brief muted settle, then audible unmute; remute if policy pauses */
+    window.setTimeout(function () {
+      if (!audio || audio.paused || !state.wantPlaying) {
+        autoplayRecovering = false;
+        return;
+      }
+      try {
+        audio.muted = false;
+      } catch (e) {
+        /* ignore */
+      }
+      window.setTimeout(function () {
+        if (!audio || !state.wantPlaying) {
+          autoplayRecovering = false;
+          return;
+        }
+        if (audio.paused) {
+          /* Unmute tripped autoplay policy — keep playing muted + gesture unmute */
+          audio.muted = true;
+          var remutePlay = audio.play();
+          var done = function () {
+            autoplayRecovering = false;
+            bindUnmuteOnGesture();
+            updateUI();
+            notifyLocals();
+            saveState();
+          };
+          if (remutePlay && typeof remutePlay.then === "function") {
+            remutePlay.then(done).catch(function () {
+              autoplayRecovering = false;
+              bindUnlockPlayOnGesture();
+              updateUI();
+              notifyLocals();
+              saveState();
+            });
+          } else {
+            done();
+          }
+          return;
+        }
+        autoplayRecovering = false;
+        bindUnmuteOnGesture();
+        updateUI();
+        notifyLocals();
+        saveState();
+      }, 80);
+    }, 120);
+  }
+
+  /**
+   * Muted-first autoplay with canplay/loadeddata retries.
+   * Never leaves wantPlaying=true + paused with muted forced false after a race.
+   */
+  function playMutedFirstWithRetry(opts) {
+    opts = opts || {};
+    ensureAudio();
+    var maxAttempts = typeof opts.maxAttempts === "number" ? opts.maxAttempts : 8;
+    var attempt = 0;
+    autoplayRecovering = true;
+    state.wantPlaying = true;
+    try {
+      audio.preload = "auto";
+      if (audio.readyState < 2 && typeof audio.load === "function") {
+        audio.load();
+      }
+    } catch (e) {
+      /* ignore */
+    }
+
+    function finishBlocked() {
+      /* Keep muted + wantPlaying; gesture unlock is backup — do not unmute-failed */
+      try {
+        if (audio) audio.muted = true;
+      } catch (e) {
+        /* ignore */
+      }
+      autoplayRecovering = false;
+      bindUnlockPlayOnGesture();
+      updateUI();
+      notifyLocals();
+      saveState();
+    }
+
+    function armReadyRetry() {
+      if (homeAutoplayReadyBound || !audio) return;
+      homeAutoplayReadyBound = true;
+      var onReady = function () {
+        homeAutoplayReadyBound = false;
+        audio.removeEventListener("canplay", onReady);
+        audio.removeEventListener("loadeddata", onReady);
+        if (state.wantPlaying && audio.paused && !homePausedByUser) {
+          tryPlay();
+        }
+      };
+      audio.addEventListener("canplay", onReady);
+      audio.addEventListener("loadeddata", onReady);
+    }
+
+    function tryPlay() {
+      if (!audio || !state.wantPlaying || homePausedByUser) {
+        autoplayRecovering = false;
+        return Promise.resolve();
+      }
+      if (!audio.paused) {
+        afterMutedAutoplaySuccess();
+        return Promise.resolve();
+      }
+      attempt += 1;
+      audio.muted = true;
+      var p = audio.play();
+      if (!p || typeof p.then !== "function") {
+        if (!audio.paused) {
+          afterMutedAutoplaySuccess();
+        } else if (attempt < maxAttempts) {
+          armReadyRetry();
+        } else {
+          finishBlocked();
+        }
+        return Promise.resolve();
+      }
+      return p
+        .then(function () {
+          afterMutedAutoplaySuccess();
+        })
+        .catch(function () {
+          /* Race before ready: keep muted + wantPlaying; retry on media events */
+          try {
+            audio.muted = true;
+          } catch (e) {
+            /* ignore */
+          }
+          state.wantPlaying = true;
+          if (attempt < maxAttempts) {
+            armReadyRetry();
+            window.setTimeout(function () {
+              if (state.wantPlaying && audio && audio.paused && !homePausedByUser) {
+                tryPlay();
+              }
+            }, 150 * Math.min(attempt, 4));
+          } else {
+            finishBlocked();
+          }
+        });
+    }
+
+    if (audio.readyState < 2) {
+      armReadyRetry();
+    }
+    return tryPlay();
   }
 
   function playAudible(opts) {
     opts = opts || {};
     ensureAudio();
     var preferMutedFirst = !!opts.preferMutedFirst;
-    var tryMutedFallback = function () {
-      audio.muted = true;
-      return audio
-        .play()
-        .then(function () {
-          afterMutedAutoplay();
-        })
-        .catch(function () {
-          audio.muted = false;
-          state.wantPlaying = true;
-          bindUnlockPlayOnGesture();
-          updateUI();
-          notifyLocals();
-          saveState();
-        });
-    };
 
     if (preferMutedFirst && opts.allowMutedFallback) {
-      return tryMutedFallback().then(function () {
-        /* If muted play worked, try audible unmute already done in afterMutedAutoplay.
-           If still muted, user gesture will unmute. Also try unmuted play upgrade. */
-        if (audio && !audio.paused && audio.muted) {
-          try {
-            audio.muted = false;
-          } catch (e) {
-            /* ignore */
-          }
-        }
-      });
+      return playMutedFirstWithRetry({ maxAttempts: 8 });
     }
 
     audio.muted = false;
@@ -357,8 +478,8 @@
             saveState();
             return;
           }
-          /* Autoplay policy: muted start, then unmute (or gesture) */
-          return tryMutedFallback();
+          /* Autoplay policy: muted start with retries, then unmute (or gesture) */
+          return playMutedFirstWithRetry({ maxAttempts: 8 });
         });
     }
     return Promise.resolve();
@@ -530,8 +651,9 @@
     state.wantPlaying = true;
     saveState();
     updateUI();
-    /* Muted-first: Chrome allows muted autoplay; then unmute / gesture unlock */
-    playAudible({ allowMutedFallback: true, preferMutedFirst: true });
+    notifyLocals();
+    /* Muted-first + canplay retries: Chrome allows muted autoplay; then unmute */
+    playMutedFirstWithRetry({ maxAttempts: 8 });
   }
 
   function injectBar() {

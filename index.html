@@ -173,9 +173,48 @@ h1 em{
   margin-top:clamp(40px,8vw,72px);
   font-size:13px;color:color-mix(in srgb,var(--muted) 85%,transparent);
 }
+#audio-controls{
+  margin:28px 0 0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+  position:relative;z-index:1;
+}
+#audio-controls .audio-hint{
+  font-size:0.75rem;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:color-mix(in srgb,var(--foam) 70%,transparent);
+}
+#play-pause-btn{
+  font:800 15px/1 "IBM Plex Sans",system-ui,sans-serif;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  padding:14px 32px;
+  border-radius:999px;
+  border:1px solid rgba(231,246,242,.35);
+  color:#04151a;
+  background:linear-gradient(135deg,#fff 0%,var(--foam) 55%,var(--lagoon) 100%);
+  box-shadow:0 8px 24px rgba(4,21,26,.45),0 0 20px rgba(30,200,176,.35);
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease;
+}
+#play-pause-btn:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 12px 32px rgba(4,21,26,.55),0 0 28px rgba(30,200,176,.45);
+  filter:brightness(1.05);
+}
+#play-pause-btn:active{transform:translateY(0) scale(.98)}
+#play-pause-btn:focus-visible{outline:2px solid var(--foam);outline-offset:3px}
+@media(max-width:700px){
+  #audio-controls{align-items:stretch}
+  #play-pause-btn{width:100%;text-align:center;padding:14px 24px;font-size:14px}
+}
 @media(prefers-reduced-motion:reduce){
-  .orb,.choice{animation:none;transition:none}
-  .choice:hover,.choice:focus-visible{transform:none}
+  .orb,.choice,#play-pause-btn{animation:none;transition:none}
+  .choice:hover,.choice:focus-visible,#play-pause-btn:hover{transform:none}
 }
 </style>
 </head>
@@ -187,6 +226,10 @@ h1 em{
   <p class="kicker">Roteiros compartilhados</p>
   <h1><em>Praia, estrada &amp; memórias</em></h1>
   <p class="lede">Escolhe o destino: roteiro da Floripa, o do Norte, a galeria de fotos das viagens — ou o cardápio da festa.</p>
+  <div id="audio-controls">
+    <span class="audio-hint">Trilha da espera</span>
+    <button type="button" id="play-pause-btn" data-viagens-play="home" aria-label="Tocar ou pausar a trilha da espera">Tocar</button>
+  </div>
   <nav class="choices" id="destinos" aria-label="Destinos">
     <a class="choice primary" href="/floripa/">
       <span class="mark" aria-hidden="true">F</span>
@@ -218,6 +261,10 @@ h1 em{
         <small>Festa · cardápio</small>
       </span>
     </a>
+  </div>
+  <div id="audio-controls">
+    <span class="audio-hint">Música de espera</span>
+    <button type="button" id="play-pause-btn" data-viagens-play="home" aria-label="Tocar ou pausar a música de espera">Tocar</button>
   </div>
   <p class="foot">© 2027 Todos os direitos reservados.</p>
 </main>

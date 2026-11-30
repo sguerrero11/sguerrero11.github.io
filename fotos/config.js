@@ -10,31 +10,31 @@ window.FOTOS_CONFIG = {
   trips: [
     {
       id: "arraial",
-      label: "Arraial do Cabo",
+      label: "Arraial do Cabo · 2025",
       tag: "trip_arraial",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_arraial.json"
     },
     {
       id: "buzios",
-      label: "Búzios",
+      label: "Búzios · 2026",
       tag: "trip_buzios",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_buzios.json"
     },
     {
       id: "paraty",
-      label: "Paraty",
+      label: "Paraty · 2026",
       tag: "trip_paraty",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_paraty.json"
     },
     {
       id: "floripa",
-      label: "Floripa 2026",
+      label: "Floripa · 2026",
       tag: "trip_floripa",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_floripa.json"
     },
     {
       id: "norte",
-      label: "Norte 2027",
+      label: "Norte · 2027",
       tag: "trip_norte",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_norte.json"
     }

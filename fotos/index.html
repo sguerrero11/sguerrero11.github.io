@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotos · galeria das viagens</title>
+<meta name="description" content="Galeria compartilhada das viagens — upload e visualização via Cloudinary (Norte e Floripa).">
+<meta name="theme-color" content="#0b1220">
+<link rel="canonical" href="https://sguerrero11.github.io/fotos/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07141a;--ink:#e8f4f0;--muted:#84a39c;--card:#0e2430;--line:rgba(232,244,240,.12);
+  --lagoon:#1ec8b0;--foam:#9ef0d8;--ember:#ff7a45;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+h1,h2{font-family:"Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.02em}
+.skip{
+  position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;
+}
+.skip:focus{
+  left:12px;top:12px;width:auto;height:auto;z-index:100;
+  padding:10px 14px;background:#fff;color:#07141a;border-radius:10px;font-weight:700;
+}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 5% calc(10px + env(safe-area-inset-top,0px));
+  background:rgba(7,20,26,.88);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.back{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 14px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);
+  color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;
+}
+.back:hover,.back:focus-visible{border-color:var(--lagoon);outline:2px solid var(--lagoon);outline-offset:2px}
+.hero{
+  padding:36px 6% 8px;
+  background:
+    radial-gradient(ellipse 70% 80% at 10% 0%, rgba(30,200,176,.22), transparent 55%),
+    radial-gradient(ellipse 50% 60% at 90% 20%, rgba(255,122,69,.14), transparent 50%);
+}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--lagoon);margin:0 0 12px}
+.hero h1{font-size:clamp(2.4rem,7vw,3.8rem);line-height:1}
+.hero p{max-width:40rem;color:var(--muted);margin:14px 0 0}
+main{max-width:1100px;margin:0 auto;padding:8px 5% 56px}
+.panel{
+  margin:28px 0;padding:22px;border-radius:22px;
+  background:var(--card);border:1px solid var(--line);
+}
+.panel h2{font-size:1.35rem;margin-bottom:14px}
+.form-row{
+  display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;
+}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+select,input[type="file"],button{
+  font:700 14px/1.2 "IBM Plex Sans",system-ui,sans-serif;
+}
+select{
+  min-width:180px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:#07141a;color:var(--ink);
+}
+input[type="file"]{
+  max-width:100%;padding:10px;border-radius:12px;
+  border:1px dashed var(--line);background:#07141a;color:var(--muted);
+}
+button.upload-btn{
+  padding:12px 20px;border-radius:999px;border:0;cursor:pointer;
+  color:#07141a;background:linear-gradient(135deg,var(--foam),var(--lagoon));
+  box-shadow:0 8px 24px rgba(30,200,176,.25);
+}
+button.upload-btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+button.refresh-btn{
+  padding:10px 14px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink);
+}
+button.refresh-btn:hover{border-color:var(--lagoon);color:var(--lagoon)}
+.status{margin:12px 0 0;font-size:14px;color:var(--muted);min-height:1.2em}
+.status.err{color:#ff8f7a}
+.status.ok{color:var(--foam)}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:36px 0 14px;
+}
+.section-head h2{font-size:clamp(1.5rem,4vw,2rem)}
+.badge{
+  font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);
+}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;
+}
+.thumb{
+  position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);background:#0a1c24;padding:0;cursor:zoom-in;
+}
+.thumb img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .25s ease;
+}
+.thumb:hover img,.thumb:focus-visible img{transform:scale(1.04)}
+.thumb:focus-visible{outline:2px solid var(--lagoon);outline-offset:2px}
+.empty{
+  padding:28px 20px;border-radius:18px;border:1px dashed var(--line);
+  color:var(--muted);text-align:center;font-size:15px;
+}
+.lightbox{
+  position:fixed;inset:0;z-index:80;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(2,8,12,.88);padding:24px;
+}
+.lightbox.open{display:flex}
+.lightbox img{
+  max-width:min(96vw,1100px);max-height:88vh;border-radius:12px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);
+}
+.lightbox-close{
+  position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;
+}
+footer{
+  text-align:center;padding:24px 6% 40px;color:var(--muted);font-size:13px;
+}
+.footer-back{
+  display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:999px;
+  background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-weight:700;
+}
+@media(max-width:560px){
+  .form-row{flex-direction:column;align-items:stretch}
+  select,button.upload-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .thumb img{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir ao conteúdo</a>
+
+<nav class="topbar" aria-label="Navegação">
+  <a class="back" href="../" title="Voltar à página inicial">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M10.5 2.5 5 8l5.5 5.5 1.1-1.1L7.2 8l4.4-4.4-1.1-1.1Z"/>
+    </svg>
+    Voltar ao início
+  </a>
+  <button type="button" class="refresh-btn" id="refresh-all">Atualizar galerias</button>
+</nav>
+
+<header class="hero">
+  <p class="kicker">Galeria compartilhada</p>
+  <h1>Fotos das viagens</h1>
+  <p>Envie fotos para Norte ou Floripa. Elas ficam no Cloudinary (pasta <code>viagens</code>, tags por viagem) e aparecem aqui para todo mundo.</p>
+</header>
+
+<main id="conteudo">
+  <section class="panel" aria-labelledby="upload-title">
+    <h2 id="upload-title">Enviar fotos</h2>
+    <form id="upload-form" class="form-row">
+      <label>Viagem
+        <select id="trip-select" name="trip" required></select>
+      </label>
+      <label>Imagens
+        <input id="file-input" type="file" accept="image/*" multiple required>
+      </label>
+      <button type="submit" class="upload-btn" id="upload-btn">Enviar</button>
+    </form>
+    <p class="status" id="upload-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <div id="galleries"></div>
+</main>
+
+<footer>
+  Cloudinary · list-by-tag · upload unsigned
+  <div><a class="footer-back" href="../">← Voltar ao início</a></div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden>
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Fechar">×</button>
+  <img id="lightbox-img" alt="">
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var cfg = window.FOTOS_CONFIG;
+  if (!cfg || !cfg.cloudName) {
+    console.error("FOTOS_CONFIG missing");
+    return;
+  }
+
+  var tripSelect = document.getElementById("trip-select");
+  var galleries = document.getElementById("galleries");
+  var form = document.getElementById("upload-form");
+  var fileInput = document.getElementById("file-input");
+  var uploadBtn = document.getElementById("upload-btn");
+  var statusEl = document.getElementById("upload-status");
+  var refreshBtn = document.getElementById("refresh-all");
+  var lightbox = document.getElementById("lightbox");
+  var lightboxImg = document.getElementById("lightbox-img");
+  var lightboxClose = document.getElementById("lightbox-close");
+
+  cfg.trips.forEach(function (trip) {
+    var opt = document.createElement("option");
+    opt.value = trip.id;
+    opt.textContent = trip.label;
+    tripSelect.appendChild(opt);
+  });
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function thumbUrl(publicId) {
+    return "https://res.cloudinary.com/" + cfg.cloudName +
+      "/image/upload/c_fill,w_400,h_400,f_auto,q_auto/" + publicId;
+  }
+
+  function largeUrl(publicId) {
+    return "https://res.cloudinary.com/" + cfg.cloudName +
+      "/image/upload/c_limit,w_1600,h_1600,f_auto,q_auto/" + publicId;
+  }
+
+  function openLightbox(src, alt) {
+    lightboxImg.src = src;
+    lightboxImg.alt = alt || "Foto ampliada";
+    lightbox.hidden = false;
+    lightbox.classList.add("open");
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+    lightbox.hidden = true;
+    lightboxImg.removeAttribute("src");
+  }
+
+  lightboxClose.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", function (e) {
+    if (e.target === lightbox) closeLightbox();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  });
+
+  function renderEmpty(container, label) {
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Ainda não há fotos em " + label + ". Envie a primeira acima.";
+    container.appendChild(empty);
+  }
+
+  function renderGrid(container, resources, label) {
+    container.innerHTML = "";
+    if (!resources || !resources.length) {
+      renderEmpty(container, label);
+      return;
+    }
+    var grid = document.createElement("div");
+    grid.className = "grid";
+    resources.forEach(function (res) {
+      var id = res.public_id;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "thumb";
+      btn.setAttribute("aria-label", "Abrir foto");
+      var img = document.createElement("img");
+      img.src = thumbUrl(id);
+      img.alt = "";
+      img.loading = "lazy";
+      btn.appendChild(img);
+      btn.addEventListener("click", function () {
+        openLightbox(largeUrl(id), label);
+      });
+      grid.appendChild(btn);
+    });
+    container.appendChild(grid);
+  }
+
+  function loadTrip(trip) {
+    var section = document.getElementById("sec-" + trip.id);
+    var gridHost = document.getElementById("grid-" + trip.id);
+    var badge = document.getElementById("badge-" + trip.id);
+    if (!section) {
+      section = document.createElement("section");
+      section.id = "sec-" + trip.id;
+      section.setAttribute("aria-labelledby", "h-" + trip.id);
+      section.innerHTML =
+        '<div class="section-head">' +
+          '<h2 id="h-' + trip.id + '">' + trip.label + '</h2>' +
+          '<span class="badge" id="badge-' + trip.id + '">…</span>' +
+        "</div>" +
+        '<div id="grid-' + trip.id + '"></div>';
+      galleries.appendChild(section);
+      gridHost = document.getElementById("grid-" + trip.id);
+      badge = document.getElementById("badge-" + trip.id);
+    }
+    badge.textContent = "carregando…";
+    return fetch(trip.listUrl + "?t=" + Date.now())
+      .then(function (r) {
+        if (r.status === 404) return { resources: [] };
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var resources = (data && data.resources) || [];
+        resources.sort(function (a, b) {
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        });
+        badge.textContent = resources.length + (resources.length === 1 ? " foto" : " fotos");
+        renderGrid(gridHost, resources, trip.label);
+      })
+      .catch(function (err) {
+        badge.textContent = "erro";
+        gridHost.innerHTML = "";
+        var empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Não foi possível carregar " + trip.label + " (" + (err.message || err) + ").";
+        gridHost.appendChild(empty);
+      });
+  }
+
+  function loadAll() {
+    return Promise.all(cfg.trips.map(loadTrip));
+  }
+
+  function uploadOne(file, trip) {
+    var fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", cfg.uploadPreset);
+    fd.append("folder", cfg.folder);
+    fd.append("tags", trip.tag);
+    fd.append("context", "trip=" + trip.id);
+    return fetch("https://api.cloudinary.com/v1_1/" + cfg.cloudName + "/image/upload", {
+      method: "POST",
+      body: fd
+    }).then(function (r) {
+      return r.json().then(function (body) {
+        if (!r.ok) {
+          var msg = (body && (body.error && body.error.message)) || ("HTTP " + r.status);
+          throw new Error(msg);
+        }
+        return body;
+      });
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var tripId = tripSelect.value;
+    var trip = cfg.trips.find(function (t) { return t.id === tripId; });
+    var files = Array.prototype.slice.call(fileInput.files || []);
+    if (!trip || !files.length) {
+      setStatus("Escolha a viagem e pelo menos uma imagem.", "err");
+      return;
+    }
+    uploadBtn.disabled = true;
+    setStatus("Enviando " + files.length + " imagem(ns)…");
+    var done = 0;
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        return uploadOne(file, trip).then(function () {
+          done += 1;
+          setStatus("Enviado " + done + " / " + files.length + "…");
+        });
+      });
+    });
+    chain
+      .then(function () {
+        setStatus(done + " foto(s) enviada(s) para " + trip.label + ". Atualizando…", "ok");
+        fileInput.value = "";
+        return loadTrip(trip);
+      })
+      .then(function () {
+        setStatus(done + " foto(s) em " + trip.label + ".", "ok");
+      })
+      .catch(function (err) {
+        setStatus("Falha no upload: " + (err.message || err), "err");
+      })
+      .then(function () {
+        uploadBtn.disabled = false;
+      });
+  });
+
+  refreshBtn.addEventListener("click", function () {
+    setStatus("Atualizando galerias…");
+    loadAll().then(function () {
+      setStatus("Galerias atualizadas.", "ok");
+    });
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>

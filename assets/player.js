@@ -13,6 +13,12 @@
       title: "Carnaval · Norte",
       loop: true
     },
+    floripa: {
+      id: "floripa",
+      src: "/floripa/musica.mp3",
+      title: "Floripa · Sul",
+      loop: true
+    },
     lele: {
       id: "lele",
       src: "/magalenha.mp3",
@@ -20,6 +26,7 @@
       loop: false
     }
   };
+  var DEFAULT_TRACK_ID = "norte";
 
   var state = {
     id: null,
@@ -456,8 +463,20 @@
     }
   }
 
+  function ensureDefaultTrack() {
+    if (state.src || (state.id && TRACKS[state.id])) return;
+    var def = TRACKS[DEFAULT_TRACK_ID];
+    if (!def) return;
+    state.id = def.id;
+    state.src = def.src;
+    state.title = def.title;
+    state.t = 0;
+    state.wantPlaying = false;
+  }
+
   function init() {
     loadState();
+    ensureDefaultTrack();
     injectBar();
     wireLocalButtons();
     updateUI();
@@ -469,6 +488,7 @@
     /* pageshow from bfcache: re-sync UI; audio was paused on hide */
     window.addEventListener("pageshow", function (ev) {
       loadState();
+      ensureDefaultTrack();
       if (ev.persisted) {
         if (audio) {
           try {

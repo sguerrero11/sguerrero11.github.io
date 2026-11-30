@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fotos · galeria das viagens</title>
-<meta name="description" content="Galeria compartilhada das viagens — upload e visualização via Cloudinary (Norte e Floripa).">
+<meta name="description" content="Galeria compartilhada das viagens — envie e veja fotos (Arraial, Búzios, Paraty, Floripa e Norte).">
 <meta name="theme-color" content="#0b1220">
 <link rel="canonical" href="https://sguerrero11.github.io/fotos/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,12 +97,27 @@ button.refresh-btn:hover{border-color:var(--lagoon);color:var(--lagoon)}
   font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);
 }
+.filter-row{
+  display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center;
+}
+.chip{
+  font:700 12px/1 "IBM Plex Sans",system-ui,sans-serif;
+  padding:8px 12px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+}
+.chip:hover{border-color:var(--lagoon);color:var(--lagoon)}
+.chip.active{
+  border-color:var(--lagoon);color:#07141a;
+  background:linear-gradient(135deg,var(--foam),var(--lagoon));
+}
 .grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;
 }
+.thumb-wrap{position:relative}
 .thumb{
   position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;
   border:1px solid var(--line);background:#0a1c24;padding:0;cursor:zoom-in;
+  width:100%;display:block;
 }
 .thumb img{
   width:100%;height:100%;object-fit:cover;display:block;
@@ -110,6 +125,25 @@ button.refresh-btn:hover{border-color:var(--lagoon);color:var(--lagoon)}
 }
 .thumb:hover img,.thumb:focus-visible img{transform:scale(1.04)}
 .thumb:focus-visible{outline:2px solid var(--lagoon);outline-offset:2px}
+.thumb-tag{
+  position:absolute;left:8px;bottom:8px;z-index:2;
+  max-width:calc(100% - 16px);padding:4px 8px;border-radius:999px;
+  font:700 10px/1.2 "IBM Plex Sans",system-ui,sans-serif;
+  background:rgba(7,20,26,.82);color:var(--foam);border:1px solid var(--line);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+}
+.thumb-actions{
+  position:absolute;top:6px;right:6px;z-index:3;
+  display:flex;gap:4px;
+}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(7,20,26,.88);color:var(--ink);cursor:pointer;
+  font-size:14px;line-height:1;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.icon-btn:hover{border-color:var(--ember);color:var(--ember)}
+.icon-btn.edit:hover{border-color:var(--lagoon);color:var(--lagoon)}
 .empty{
   padding:28px 20px;border-radius:18px;border:1px dashed var(--line);
   color:var(--muted);text-align:center;font-size:15px;
@@ -128,6 +162,10 @@ button.refresh-btn:hover{border-color:var(--lagoon);color:var(--lagoon)}
   position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;
   width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
   background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;
+}
+.lightbox-actions{
+  position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:8px;
 }
 footer{
   text-align:center;padding:24px 6% 40px;color:var(--muted);font-size:13px;
@@ -161,7 +199,7 @@ footer{
 <header class="hero">
   <p class="kicker">Galeria compartilhada</p>
   <h1>Fotos das viagens</h1>
-  <p>Envie fotos para Norte ou Floripa. Elas ficam no Cloudinary (pasta <code>viagens</code>, tags por viagem) e aparecem aqui para todo mundo.</p>
+  <p>Envie fotos para cada viagem. Elas ficam no armazenamento de fotos (pasta <code>viagens</code>, tags por viagem) e aparecem aqui para todo mundo.</p>
 </header>
 
 <main id="conteudo">
@@ -183,13 +221,14 @@ footer{
 </main>
 
 <footer>
-  Cloudinary · list-by-tag · upload unsigned
+  Galeria das viagens · upload compartilhado
   <div><a class="footer-back" href="../">← Voltar ao início</a></div>
 </footer>
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden>
   <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Fechar">×</button>
   <img id="lightbox-img" alt="">
+  <div class="lightbox-actions" id="lightbox-actions"></div>
 </div>
 
 <script src="config.js"></script>
@@ -201,6 +240,10 @@ footer{
     return;
   }
 
+  var TOKEN_KEY = "viagens-delete-tokens-v1";
+  var FILTER_KEY = "viagens-foto-filters-v1";
+  var USER_TAG_PREFIX = "u_";
+
   var tripSelect = document.getElementById("trip-select");
   var galleries = document.getElementById("galleries");
   var form = document.getElementById("upload-form");
@@ -211,6 +254,14 @@ footer{
   var lightbox = document.getElementById("lightbox");
   var lightboxImg = document.getElementById("lightbox-img");
   var lightboxClose = document.getElementById("lightbox-close");
+  var lightboxActions = document.getElementById("lightbox-actions");
+
+  /** @type {Record<string, {slug:string,label:string}>} */
+  var galleryMeta = {};
+  /** @type {Record<string, string>} tripId → active filter slug or "" */
+  var activeFilters = loadFilters();
+  /** @type {Record<string, Array>} cached resources per trip */
+  var tripResources = {};
 
   cfg.trips.forEach(function (trip) {
     var opt = document.createElement("option");
@@ -224,6 +275,70 @@ footer{
     statusEl.className = "status" + (kind ? " " + kind : "");
   }
 
+  function loadTokenMap() {
+    try {
+      return JSON.parse(localStorage.getItem(TOKEN_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveToken(publicId, token) {
+    if (!publicId || !token) return;
+    var map = loadTokenMap();
+    map[publicId] = token;
+    try {
+      localStorage.setItem(TOKEN_KEY, JSON.stringify(map));
+    } catch (e) { /* ignore */ }
+  }
+
+  function getToken(publicId) {
+    return loadTokenMap()[publicId] || "";
+  }
+
+  function clearToken(publicId) {
+    var map = loadTokenMap();
+    delete map[publicId];
+    try {
+      localStorage.setItem(TOKEN_KEY, JSON.stringify(map));
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadFilters() {
+    try {
+      return JSON.parse(localStorage.getItem(FILTER_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveFilters() {
+    try {
+      localStorage.setItem(FILTER_KEY, JSON.stringify(activeFilters));
+    } catch (e) { /* ignore */ }
+  }
+
+  function slugify(text) {
+    var s = String(text || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 48);
+    return s || "sem_tag";
+  }
+
+  function askGate() {
+    var pwd = window.prompt("Senha para alterar a galeria:");
+    if (pwd === null) return false;
+    if (pwd !== cfg.gatePassword) {
+      window.alert("Senha incorreta.");
+      return false;
+    }
+    return true;
+  }
+
   function thumbUrl(publicId) {
     return "https://res.cloudinary.com/" + cfg.cloudName +
       "/image/upload/c_fill,w_400,h_400,f_auto,q_auto/" + publicId;
@@ -234,17 +349,167 @@ footer{
       "/image/upload/c_limit,w_1600,h_1600,f_auto,q_auto/" + publicId;
   }
 
-  function openLightbox(src, alt) {
+  function decodeMetaBlob(b64) {
+    if (!b64) return null;
+    try {
+      var pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      var json = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      return JSON.parse(json);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function encodeMetaBlob(obj) {
+    var json = JSON.stringify(obj);
+    var b64 = btoa(unescape(encodeURIComponent(json)));
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+
+  function tinyJpegBlob() {
+    var bin = atob(
+      "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAGfAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAQUCf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQMBAT8Bf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQIBAT8Bf//Z"
+    );
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: "image/jpeg" });
+  }
+
+  function loadGalleryMeta() {
+    var url =
+      "https://res.cloudinary.com/" +
+      cfg.cloudName +
+      "/image/list/" +
+      cfg.metaTag +
+      ".json?t=" +
+      Date.now();
+    return fetch(url)
+      .then(function (r) {
+        if (r.status === 404) return { resources: [] };
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var resources = (data && data.resources) || [];
+        resources.sort(function (a, b) {
+          return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+        });
+        galleryMeta = {};
+        if (!resources.length) return;
+        var newest = resources[0];
+        var blob =
+          (newest.context && newest.context.custom && newest.context.custom.blob) ||
+          (newest.context && newest.context.blob) ||
+          "";
+        var parsed = decodeMetaBlob(blob);
+        if (parsed && typeof parsed === "object") {
+          galleryMeta = parsed.by_id || parsed;
+        }
+      })
+      .catch(function () {
+        galleryMeta = galleryMeta || {};
+      });
+  }
+
+  function persistGalleryMeta() {
+    var payload = { version: 1, by_id: galleryMeta, updated_at: new Date().toISOString() };
+    var blob = encodeMetaBlob(payload);
+    /* Context values are size-limited; keep map lean. */
+    if (blob.length > 900) {
+      var keys = Object.keys(galleryMeta);
+      if (keys.length > 40) {
+        keys.slice(0, keys.length - 40).forEach(function (k) {
+          delete galleryMeta[k];
+        });
+        payload = { version: 1, by_id: galleryMeta, updated_at: new Date().toISOString() };
+        blob = encodeMetaBlob(payload);
+      }
+    }
+    var fd = new FormData();
+    fd.append("file", tinyJpegBlob(), "gallery_meta.jpg");
+    fd.append("upload_preset", cfg.uploadPreset);
+    fd.append("folder", cfg.folder);
+    fd.append("public_id", "meta_" + Date.now());
+    fd.append("tags", cfg.metaTag);
+    fd.append("context", "blob=" + blob);
+    return fetch("https://api.cloudinary.com/v1_1/" + cfg.cloudName + "/image/upload", {
+      method: "POST",
+      body: fd
+    }).then(function (r) {
+      return r.json().then(function (body) {
+        if (!r.ok) {
+          var msg = (body && body.error && body.error.message) || ("HTTP " + r.status);
+          throw new Error(msg);
+        }
+        if (body.delete_token) saveToken(body.public_id, body.delete_token);
+        return body;
+      });
+    });
+  }
+
+  function tagInfoFromResource(res) {
+    var id = res.public_id;
+    if (galleryMeta[id] && galleryMeta[id].slug) {
+      return {
+        slug: galleryMeta[id].slug,
+        label: galleryMeta[id].label || galleryMeta[id].slug
+      };
+    }
+    var tags = res.tags || [];
+    for (var i = 0; i < tags.length; i++) {
+      if (String(tags[i]).indexOf(USER_TAG_PREFIX) === 0) {
+        var slug = String(tags[i]).slice(USER_TAG_PREFIX.length);
+        var label =
+          (res.context && res.context.custom && res.context.custom.label) ||
+          (res.context && res.context.label) ||
+          slug.replace(/_/g, " ");
+        return { slug: slug, label: label };
+      }
+    }
+    var ctxLabel =
+      (res.context && res.context.custom && res.context.custom.label) ||
+      (res.context && res.context.label) ||
+      "";
+    if (ctxLabel) {
+      return { slug: slugify(ctxLabel), label: ctxLabel };
+    }
+    return null;
+  }
+
+  function openLightbox(src, alt, publicId, trip) {
     lightboxImg.src = src;
     lightboxImg.alt = alt || "Foto ampliada";
     lightbox.hidden = false;
     lightbox.classList.add("open");
+    lightboxActions.innerHTML = "";
+    if (!publicId || !trip) return;
+    var editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "icon-btn edit";
+    editBtn.textContent = "✎";
+    editBtn.setAttribute("aria-label", "Editar tag");
+    editBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      editTag(publicId, trip);
+    });
+    var delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "icon-btn";
+    delBtn.textContent = "🗑";
+    delBtn.setAttribute("aria-label", "Excluir foto");
+    delBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      deletePhoto(publicId, trip);
+    });
+    lightboxActions.appendChild(editBtn);
+    lightboxActions.appendChild(delBtn);
   }
 
   function closeLightbox() {
     lightbox.classList.remove("open");
     lightbox.hidden = true;
     lightboxImg.removeAttribute("src");
+    lightboxActions.innerHTML = "";
   }
 
   lightboxClose.addEventListener("click", closeLightbox);
@@ -262,16 +527,82 @@ footer{
     container.appendChild(empty);
   }
 
-  function renderGrid(container, resources, label) {
-    container.innerHTML = "";
-    if (!resources || !resources.length) {
-      renderEmpty(container, label);
+  function renderFilter(trip, resources) {
+    var host = document.getElementById("filter-" + trip.id);
+    if (!host) return;
+    host.innerHTML = "";
+    var tagsMap = {};
+    resources.forEach(function (res) {
+      var info = tagInfoFromResource(res);
+      if (info) tagsMap[info.slug] = info.label;
+    });
+    var slugs = Object.keys(tagsMap).sort();
+    if (!slugs.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    var all = document.createElement("button");
+    all.type = "button";
+    all.className = "chip" + (!activeFilters[trip.id] ? " active" : "");
+    all.textContent = "Todas";
+    all.addEventListener("click", function () {
+      activeFilters[trip.id] = "";
+      saveFilters();
+      renderTripGrid(trip);
+    });
+    host.appendChild(all);
+    slugs.forEach(function (slug) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (activeFilters[trip.id] === slug ? " active" : "");
+      chip.textContent = tagsMap[slug];
+      chip.addEventListener("click", function () {
+        activeFilters[trip.id] = slug;
+        saveFilters();
+        renderTripGrid(trip);
+      });
+      host.appendChild(chip);
+    });
+  }
+
+  function renderTripGrid(trip) {
+    var gridHost = document.getElementById("grid-" + trip.id);
+    var badge = document.getElementById("badge-" + trip.id);
+    var resources = tripResources[trip.id] || [];
+    var filterSlug = activeFilters[trip.id] || "";
+    var visible = resources;
+    if (filterSlug) {
+      visible = resources.filter(function (res) {
+        var info = tagInfoFromResource(res);
+        return info && info.slug === filterSlug;
+      });
+    }
+    if (badge) {
+      badge.textContent =
+        visible.length +
+        (visible.length === 1 ? " foto" : " fotos") +
+        (filterSlug ? " · filtro" : "");
+    }
+    renderFilter(trip, resources);
+    gridHost.innerHTML = "";
+    if (!visible.length) {
+      if (!resources.length) renderEmpty(gridHost, trip.label);
+      else {
+        var empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Nenhuma foto com essa tag em " + trip.label + ".";
+        gridHost.appendChild(empty);
+      }
       return;
     }
     var grid = document.createElement("div");
     grid.className = "grid";
-    resources.forEach(function (res) {
+    visible.forEach(function (res) {
       var id = res.public_id;
+      var info = tagInfoFromResource(res);
+      var wrap = document.createElement("div");
+      wrap.className = "thumb-wrap";
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "thumb";
@@ -281,32 +612,67 @@ footer{
       img.alt = "";
       img.loading = "lazy";
       btn.appendChild(img);
+      if (info) {
+        var tagEl = document.createElement("span");
+        tagEl.className = "thumb-tag";
+        tagEl.textContent = info.label;
+        btn.appendChild(tagEl);
+      }
       btn.addEventListener("click", function () {
-        openLightbox(largeUrl(id), label);
+        openLightbox(largeUrl(id), trip.label, id, trip);
       });
-      grid.appendChild(btn);
+      var actions = document.createElement("div");
+      actions.className = "thumb-actions";
+      var editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "icon-btn edit";
+      editBtn.title = "Editar tag";
+      editBtn.setAttribute("aria-label", "Editar tag");
+      editBtn.textContent = "✎";
+      editBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        editTag(id, trip);
+      });
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-btn";
+      delBtn.title = "Excluir";
+      delBtn.setAttribute("aria-label", "Excluir foto");
+      delBtn.textContent = "🗑";
+      delBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        deletePhoto(id, trip);
+      });
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      wrap.appendChild(btn);
+      wrap.appendChild(actions);
+      grid.appendChild(wrap);
     });
-    container.appendChild(grid);
+    gridHost.appendChild(grid);
+  }
+
+  function ensureSection(trip) {
+    var section = document.getElementById("sec-" + trip.id);
+    if (section) return section;
+    section = document.createElement("section");
+    section.id = "sec-" + trip.id;
+    section.setAttribute("aria-labelledby", "h-" + trip.id);
+    section.innerHTML =
+      '<div class="section-head">' +
+        '<h2 id="h-' + trip.id + '">' + trip.label + "</h2>" +
+        '<span class="badge" id="badge-' + trip.id + '">…</span>' +
+      "</div>" +
+      '<div class="filter-row" id="filter-' + trip.id + '" hidden></div>' +
+      '<div id="grid-' + trip.id + '"></div>';
+    galleries.appendChild(section);
+    return section;
   }
 
   function loadTrip(trip) {
-    var section = document.getElementById("sec-" + trip.id);
-    var gridHost = document.getElementById("grid-" + trip.id);
+    ensureSection(trip);
     var badge = document.getElementById("badge-" + trip.id);
-    if (!section) {
-      section = document.createElement("section");
-      section.id = "sec-" + trip.id;
-      section.setAttribute("aria-labelledby", "h-" + trip.id);
-      section.innerHTML =
-        '<div class="section-head">' +
-          '<h2 id="h-' + trip.id + '">' + trip.label + '</h2>' +
-          '<span class="badge" id="badge-' + trip.id + '">…</span>' +
-        "</div>" +
-        '<div id="grid-' + trip.id + '"></div>';
-      galleries.appendChild(section);
-      gridHost = document.getElementById("grid-" + trip.id);
-      badge = document.getElementById("badge-" + trip.id);
-    }
+    var gridHost = document.getElementById("grid-" + trip.id);
     badge.textContent = "carregando…";
     return fetch(trip.listUrl + "?t=" + Date.now())
       .then(function (r) {
@@ -316,69 +682,168 @@ footer{
       })
       .then(function (data) {
         var resources = (data && data.resources) || [];
+        resources = resources.filter(function (res) {
+          var tags = res.tags || [];
+          return tags.indexOf(cfg.metaTag) === -1 && String(res.public_id || "").indexOf("/meta_") === -1;
+        });
         resources.sort(function (a, b) {
           return String(b.created_at || "").localeCompare(String(a.created_at || ""));
         });
-        badge.textContent = resources.length + (resources.length === 1 ? " foto" : " fotos");
-        renderGrid(gridHost, resources, trip.label);
+        tripResources[trip.id] = resources;
+        renderTripGrid(trip);
       })
       .catch(function (err) {
         badge.textContent = "erro";
         gridHost.innerHTML = "";
         var empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = "Não foi possível carregar " + trip.label + " (" + (err.message || err) + ").";
+        empty.textContent =
+          "Não foi possível carregar " + trip.label + " (" + (err.message || err) + ").";
         gridHost.appendChild(empty);
       });
   }
 
   function loadAll() {
-    return Promise.all(cfg.trips.map(loadTrip));
+    return loadGalleryMeta().then(function () {
+      return Promise.all(cfg.trips.map(loadTrip));
+    });
   }
 
-  function uploadOne(file, trip) {
+  function uploadOne(file, trip, tagLabel, tagSlug) {
     var fd = new FormData();
     fd.append("file", file);
     fd.append("upload_preset", cfg.uploadPreset);
     fd.append("folder", cfg.folder);
-    fd.append("tags", trip.tag);
-    fd.append("context", "trip=" + trip.id);
+    fd.append("tags", trip.tag + "," + USER_TAG_PREFIX + tagSlug);
+    fd.append(
+      "context",
+      "trip=" + trip.id + "|label=" + String(tagLabel).replace(/[|=]/g, " ")
+    );
     return fetch("https://api.cloudinary.com/v1_1/" + cfg.cloudName + "/image/upload", {
       method: "POST",
       body: fd
     }).then(function (r) {
       return r.json().then(function (body) {
         if (!r.ok) {
-          var msg = (body && (body.error && body.error.message)) || ("HTTP " + r.status);
+          var msg = (body && body.error && body.error.message) || ("HTTP " + r.status);
           throw new Error(msg);
         }
+        if (body.delete_token) saveToken(body.public_id, body.delete_token);
+        galleryMeta[body.public_id] = { slug: tagSlug, label: tagLabel };
         return body;
       });
     });
   }
 
+  function deleteByToken(token) {
+    var body = new URLSearchParams();
+    body.set("token", token);
+    return fetch("https://api.cloudinary.com/v1_1/" + cfg.cloudName + "/delete_by_token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) {
+          var msg = (data && data.error && data.error.message) || ("HTTP " + r.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function deletePhoto(publicId, trip) {
+    if (!askGate()) return;
+    if (!window.confirm("Excluir esta foto de " + trip.label + "?")) return;
+    var token = getToken(publicId);
+    if (!token) {
+      window.alert(
+        "Sem token de exclusão — reenvie a foto neste aparelho (com preset que devolve delete token) ou apague no painel de armazenamento."
+      );
+      return;
+    }
+    setStatus("Excluindo…");
+    deleteByToken(token)
+      .then(function () {
+        clearToken(publicId);
+        delete galleryMeta[publicId];
+        return persistGalleryMeta().catch(function () { /* best effort */ });
+      })
+      .then(function () {
+        closeLightbox();
+        setStatus("Foto excluída.", "ok");
+        return loadTrip(trip);
+      })
+      .catch(function (err) {
+        setStatus("Não foi possível excluir: " + (err.message || err), "err");
+      });
+  }
+
+  function editTag(publicId, trip) {
+    if (!askGate()) return;
+    var current = galleryMeta[publicId] || tagInfoFromResource(
+      (tripResources[trip.id] || []).find(function (r) {
+        return r.public_id === publicId;
+      }) || {}
+    );
+    var next = window.prompt(
+      "Nova tag para a foto:",
+      (current && current.label) || ""
+    );
+    if (next === null) return;
+    next = String(next).trim();
+    if (!next) {
+      window.alert("Informe uma tag.");
+      return;
+    }
+    var slug = slugify(next);
+    galleryMeta[publicId] = { slug: slug, label: next };
+    setStatus("Salvando tag…");
+    persistGalleryMeta()
+      .then(function () {
+        setStatus("Tag atualizada.", "ok");
+        renderTripGrid(trip);
+      })
+      .catch(function (err) {
+        setStatus("Não foi possível salvar a tag: " + (err.message || err), "err");
+      });
+  }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var tripId = tripSelect.value;
-    var trip = cfg.trips.find(function (t) { return t.id === tripId; });
+    var trip = cfg.trips.find(function (t) {
+      return t.id === tripId;
+    });
     var files = Array.prototype.slice.call(fileInput.files || []);
     if (!trip || !files.length) {
       setStatus("Escolha a viagem e pelo menos uma imagem.", "err");
       return;
     }
+    var tagRaw = window.prompt("Tag para estas fotos (ex.: praia, jantar, passeio):", "");
+    if (tagRaw === null) {
+      setStatus("Envio cancelado.", "err");
+      return;
+    }
+    tagRaw = String(tagRaw).trim() || "geral";
+    var tagSlug = slugify(tagRaw);
     uploadBtn.disabled = true;
     setStatus("Enviando " + files.length + " imagem(ns)…");
     var done = 0;
     var chain = Promise.resolve();
     files.forEach(function (file) {
       chain = chain.then(function () {
-        return uploadOne(file, trip).then(function () {
+        return uploadOne(file, trip, tagRaw, tagSlug).then(function () {
           done += 1;
           setStatus("Enviado " + done + " / " + files.length + "…");
         });
       });
     });
     chain
+      .then(function () {
+        return persistGalleryMeta().catch(function () { /* best effort */ });
+      })
       .then(function () {
         setStatus(done + " foto(s) enviada(s) para " + trip.label + ". Atualizando…", "ok");
         fileInput.value = "";
@@ -388,7 +853,7 @@ footer{
         setStatus(done + " foto(s) em " + trip.label + ".", "ok");
       })
       .catch(function (err) {
-        setStatus("Falha no upload: " + (err.message || err), "err");
+        setStatus("Não foi possível enviar: " + (err.message || err), "err");
       })
       .then(function () {
         uploadBtn.disabled = false;
@@ -402,6 +867,7 @@ footer{
     });
   });
 
+  /* Prefer enabling “Return delete token” on unsigned preset so exclusões funcionem. */
   loadAll();
 })();
 </script>

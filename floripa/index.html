@@ -89,6 +89,49 @@ h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;margin:0;font-weight:400}
   border:1px solid #fff6;backdrop-filter:blur(6px);
 }
 .stat b{font-size:17px}.stat small{opacity:.9;margin-left:6px}
+#audio-controls{
+  margin:28px 0 8px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+  position:relative;z-index:1;
+}
+#audio-controls .audio-hint{
+  font-size:0.75rem;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#fff9;
+}
+#play-pause-btn{
+  font:800 15px/1 Outfit,system-ui,sans-serif;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  padding:14px 32px;
+  border-radius:999px;
+  border:1px solid #fff8;
+  color:#062830;
+  background:linear-gradient(135deg,#fff 0%,#9ef0d8 55%,#1aa6a0 100%);
+  box-shadow:0 8px 24px #06283055,0 0 20px #1aa6a055;
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease;
+}
+#play-pause-btn:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 12px 32px #06283066,0 0 28px #1aa6a066;
+  filter:brightness(1.05);
+}
+#play-pause-btn:active{transform:translateY(0) scale(.98)}
+#play-pause-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.audio-credit{
+  font-size:11px;color:#fff7;max-width:420px;line-height:1.45;margin:0;
+}
+.audio-credit a{color:#fff;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:700px){
+  #audio-controls{align-items:stretch}
+  #play-pause-btn{width:100%;text-align:center;padding:14px 24px;font-size:14px}
+}
 .wave{position:absolute;left:0;bottom:-1px;width:100%;height:70px}
 .wave path{fill:var(--bg)}
 main{max-width:1040px;margin:0 auto;padding:8px 6% 48px}
@@ -171,7 +214,7 @@ footer{
   *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
 @media print{
-  .topbar,.theme-btn,.footer-back{display:none!important}
+  .topbar,.theme-btn,.footer-back,#audio-controls{display:none!important}
   .hero,.pass,footer{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .card,.stop,.item,.pass{break-inside:avoid}
   h2{break-after:avoid}
@@ -206,6 +249,12 @@ footer{
     <div class="stat"><b>22 jan – 25 fev</b><small>2026</small></div>
     <div class="stat"><b>Praia + parques</b><small>SC</small></div>
     <div class="stat"><b>Várias bases</b><small>Airbnb → hotel → Airbnb</small></div>
+  </div>
+  <!-- Audio: "Manhã fria no mar" by Felipe RuizBRX11 / eitabyte — CC BY 4.0 — https://archive.org/details/ManhFriaNoMarFelipeRuizBRX11 -->
+  <div id="audio-controls">
+    <span class="audio-hint">Trilha da costa</span>
+    <button type="button" id="play-pause-btn" data-viagens-play="floripa" aria-label="Tocar ou pausar a trilha de Floripa">Tocar</button>
+    <p class="audio-credit">Música: <a href="https://archive.org/details/ManhFriaNoMarFelipeRuizBRX11" rel="noopener noreferrer" target="_blank">Manhã fria no mar</a> · Felipe RuizBRX11 · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a></p>
   </div>
   <svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C150 80 300 0 450 30 S750 75 900 35 1050 5 1200 40 V70 H0Z"/></svg>
 </header>

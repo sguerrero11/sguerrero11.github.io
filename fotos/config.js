@@ -1,20 +1,42 @@
-/* Public Cloudinary unsigned upload config — safe for client-side use. */
+/* Public unsigned upload config — safe for client-side use (no API secret). */
 window.FOTOS_CONFIG = {
   cloudName: "ajifi5vw",
   uploadPreset: "viagens_unsigned",
   folder: "viagens",
+  /* Family shared-site gate — intentional client password, not a cloud secret. */
+  gatePassword: "arpex",
+  metaTag: "viagens_gallery_meta",
+  /* Chronological: oldest → newest */
   trips: [
     {
-      id: "norte",
-      label: "Norte 2027",
-      tag: "trip_norte",
-      listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_norte.json"
+      id: "arraial",
+      label: "Arraial do Cabo",
+      tag: "trip_arraial",
+      listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_arraial.json"
+    },
+    {
+      id: "buzios",
+      label: "Búzios",
+      tag: "trip_buzios",
+      listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_buzios.json"
+    },
+    {
+      id: "paraty",
+      label: "Paraty",
+      tag: "trip_paraty",
+      listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_paraty.json"
     },
     {
       id: "floripa",
       label: "Floripa 2026",
       tag: "trip_floripa",
       listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_floripa.json"
+    },
+    {
+      id: "norte",
+      label: "Norte 2027",
+      tag: "trip_norte",
+      listUrl: "https://res.cloudinary.com/ajifi5vw/image/list/trip_norte.json"
     }
   ]
 };

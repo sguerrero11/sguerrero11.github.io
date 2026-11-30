@@ -52,6 +52,9 @@
   var persistTimer = null;
   var hadStoredState = false;
   var unmuteOnGestureBound = false;
+  var unlockPlayOnGestureBound = false;
+  /** Explicit user pause of home elevator this session — not leave-home stop */
+  var homePausedByUser = false;
 
   function isHomePath() {
     var p = location.pathname || "/";
@@ -80,6 +83,7 @@
       }
       state.t = typeof parsed.t === "number" && parsed.t >= 0 ? parsed.t : 0;
       state.wantPlaying = !!parsed.wantPlaying;
+      homePausedByUser = !!parsed.homePausedByUser;
     } catch (e) {
       /* ignore corrupt storage */
     }
@@ -94,7 +98,8 @@
           src: state.src,
           title: state.title,
           t: state.t,
-          wantPlaying: state.wantPlaying
+          wantPlaying: state.wantPlaying,
+          homePausedByUser: homePausedByUser
         })
       );
     } catch (e) {
@@ -198,6 +203,9 @@
       seekIfNeeded(opts.t);
     }
     state.wantPlaying = true;
+    if (trackId === HOME_TRACK_ID) {
+      homePausedByUser = false;
+    }
     saveState();
     updateUI();
     return playAudible({ allowMutedFallback: false });
@@ -207,10 +215,25 @@
     if (!audio) return;
     state.t = audio.currentTime || 0;
     state.wantPlaying = false;
+    if (isHomePath() && state.id === HOME_TRACK_ID) {
+      homePausedByUser = true;
+    }
     audio.pause();
     saveState();
     updateUI();
     notifyLocals();
+  }
+
+  function removeGestureListeners(handler) {
+    document.removeEventListener("pointerdown", handler, true);
+    document.removeEventListener("keydown", handler, true);
+    document.removeEventListener("touchstart", handler, true);
+  }
+
+  function addGestureListeners(handler) {
+    document.addEventListener("pointerdown", handler, true);
+    document.addEventListener("keydown", handler, true);
+    document.addEventListener("touchstart", handler, true);
   }
 
   function bindUnmuteOnGesture() {
@@ -223,18 +246,95 @@
       } catch (e) {
         /* ignore */
       }
-      document.removeEventListener("pointerdown", unmute, true);
-      document.removeEventListener("keydown", unmute, true);
+      removeGestureListeners(unmute);
       unmuteOnGestureBound = false;
       updateUI();
     };
-    document.addEventListener("pointerdown", unmute, true);
-    document.addEventListener("keydown", unmute, true);
+    addGestureListeners(unmute);
+  }
+
+  function bindUnlockPlayOnGesture() {
+    if (unlockPlayOnGestureBound || !audio) return;
+    unlockPlayOnGestureBound = true;
+    var unlock = function () {
+      if (!audio) return;
+      removeGestureListeners(unlock);
+      unlockPlayOnGestureBound = false;
+      if (!state.wantPlaying) {
+        updateUI();
+        return;
+      }
+      audio.muted = false;
+      var p = audio.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          try {
+            audio.muted = false;
+          } catch (e) {
+            /* ignore */
+          }
+          updateUI();
+          notifyLocals();
+          saveState();
+        }).catch(function () {
+          /* still blocked — re-arm once */
+          unlockPlayOnGestureBound = false;
+          bindUnlockPlayOnGesture();
+        });
+      }
+    };
+    addGestureListeners(unlock);
+  }
+
+  function afterMutedAutoplay() {
+    /* Best-effort unmute; always arm gesture unmute for strict autoplay policies */
+    try {
+      audio.muted = false;
+    } catch (e) {
+      /* ignore */
+    }
+    bindUnmuteOnGesture();
+    state.wantPlaying = true;
+    updateUI();
+    notifyLocals();
+    saveState();
   }
 
   function playAudible(opts) {
     opts = opts || {};
     ensureAudio();
+    var preferMutedFirst = !!opts.preferMutedFirst;
+    var tryMutedFallback = function () {
+      audio.muted = true;
+      return audio
+        .play()
+        .then(function () {
+          afterMutedAutoplay();
+        })
+        .catch(function () {
+          audio.muted = false;
+          state.wantPlaying = true;
+          bindUnlockPlayOnGesture();
+          updateUI();
+          notifyLocals();
+          saveState();
+        });
+    };
+
+    if (preferMutedFirst && opts.allowMutedFallback) {
+      return tryMutedFallback().then(function () {
+        /* If muted play worked, try audible unmute already done in afterMutedAutoplay.
+           If still muted, user gesture will unmute. Also try unmuted play upgrade. */
+        if (audio && !audio.paused && audio.muted) {
+          try {
+            audio.muted = false;
+          } catch (e) {
+            /* ignore */
+          }
+        }
+      });
+    }
+
     audio.muted = false;
     var p = audio.play();
     if (p && typeof p.then === "function") {
@@ -250,35 +350,15 @@
               state.wantPlaying = false;
             } else {
               state.wantPlaying = true;
+              bindUnlockPlayOnGesture();
             }
             updateUI();
             notifyLocals();
             saveState();
             return;
           }
-          /* Autoplay policy: muted start, then unmute on first gesture */
-          audio.muted = true;
-          return audio
-            .play()
-            .then(function () {
-              try {
-                audio.muted = false;
-              } catch (e) {
-                /* ignore */
-              }
-              if (audio.muted) bindUnmuteOnGesture();
-              state.wantPlaying = true;
-              updateUI();
-              notifyLocals();
-              saveState();
-            })
-            .catch(function () {
-              audio.muted = false;
-              state.wantPlaying = true;
-              updateUI();
-              notifyLocals();
-              saveState();
-            });
+          /* Autoplay policy: muted start, then unmute (or gesture) */
+          return tryMutedFallback();
         });
     }
     return Promise.resolve();
@@ -374,12 +454,15 @@
       /* Leaving homepage elevator music: stop and do not resume on trip pages */
       if (opts.stopHomeElevator && state.id === HOME_TRACK_ID) {
         state.wantPlaying = false;
+        /* Not an explicit user pause — fresh `/` visits may autoplay again */
+        homePausedByUser = false;
       } else {
         state.wantPlaying = true;
       }
       audio.pause();
     } else if (opts.stopHomeElevator && state.id === HOME_TRACK_ID) {
       state.wantPlaying = false;
+      homePausedByUser = false;
     }
     saveState();
   }
@@ -430,13 +513,10 @@
     if (state.wantPlaying && state.id && state.id !== HOME_TRACK_ID) {
       return;
     }
-    /* User paused the elevator track mid-session — leave paused */
-    if (
-      hadStoredState &&
-      state.id === HOME_TRACK_ID &&
-      !state.wantPlaying &&
-      state.t > 0.5
-    ) {
+    /* Only skip when the user explicitly paused home this session */
+    if (homePausedByUser && state.id === HOME_TRACK_ID) {
+      updateUI();
+      notifyLocals();
       return;
     }
     var home = TRACKS[HOME_TRACK_ID];
@@ -446,10 +526,12 @@
       state.t = 0;
     }
     seekIfNeeded(state.t);
+    homePausedByUser = false;
     state.wantPlaying = true;
     saveState();
     updateUI();
-    playAudible({ allowMutedFallback: true });
+    /* Muted-first: Chrome allows muted autoplay; then unmute / gesture unlock */
+    playAudible({ allowMutedFallback: true, preferMutedFirst: true });
   }
 
   function injectBar() {

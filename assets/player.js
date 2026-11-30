@@ -1,0 +1,512 @@
+/**
+ * Site-wide sticky music bar for sguerrero11.github.io
+ * Persists last track across navigations (incl. bfcache) via sessionStorage.
+ */
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "viagens-player-v1";
+  var TRACKS = {
+    norte: {
+      id: "norte",
+      src: "/norte/carnaval.mp3",
+      title: "Carnaval · Norte",
+      loop: true
+    },
+    lele: {
+      id: "lele",
+      src: "/magalenha.mp3",
+      title: "Lelê",
+      loop: false
+    }
+  };
+
+  var state = {
+    id: null,
+    src: null,
+    title: "",
+    t: 0,
+    wantPlaying: false
+  };
+
+  var audio = null;
+  var bar = null;
+  var titleEl = null;
+  var btnEl = null;
+  var progEl = null;
+  var syncingLocal = false;
+  var persistTimer = null;
+
+  function loadState() {
+    try {
+      var raw = sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+      if (parsed.id && TRACKS[parsed.id]) {
+        state.id = parsed.id;
+        state.src = TRACKS[parsed.id].src;
+        state.title = TRACKS[parsed.id].title;
+      } else if (parsed.src && parsed.title) {
+        state.id = parsed.id || null;
+        state.src = parsed.src;
+        state.title = parsed.title;
+      }
+      state.t = typeof parsed.t === "number" && parsed.t >= 0 ? parsed.t : 0;
+      state.wantPlaying = !!parsed.wantPlaying;
+    } catch (e) {
+      /* ignore corrupt storage */
+    }
+  }
+
+  function saveState() {
+    try {
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          id: state.id,
+          src: state.src,
+          title: state.title,
+          t: state.t,
+          wantPlaying: state.wantPlaying
+        })
+      );
+    } catch (e) {
+      /* quota / private mode */
+    }
+  }
+
+  function schedulePersist() {
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(function () {
+      persistTimer = null;
+      if (audio && !audio.paused) {
+        state.t = audio.currentTime || 0;
+      }
+      saveState();
+    }, 250);
+  }
+
+  function ensureAudio() {
+    if (audio) return audio;
+    audio = document.createElement("audio");
+    audio.setAttribute("preload", "metadata");
+    audio.setAttribute("playsinline", "");
+    audio.style.display = "none";
+    document.body.appendChild(audio);
+
+    audio.addEventListener("timeupdate", function () {
+      state.t = audio.currentTime || 0;
+      updateProgress();
+      schedulePersist();
+    });
+    audio.addEventListener("play", function () {
+      state.wantPlaying = true;
+      updateUI();
+      notifyLocals();
+      saveState();
+    });
+    audio.addEventListener("pause", function () {
+      /* pagehide path sets wantPlaying before pause; keep it */
+      if (!document.hidden) {
+        state.wantPlaying = false;
+      }
+      state.t = audio.currentTime || 0;
+      updateUI();
+      notifyLocals();
+      saveState();
+    });
+    audio.addEventListener("ended", function () {
+      if (!audio.loop) {
+        state.wantPlaying = false;
+        state.t = 0;
+        updateUI();
+        notifyLocals();
+        saveState();
+      }
+    });
+    return audio;
+  }
+
+  function applyTrack(track) {
+    ensureAudio();
+    var same =
+      state.src === track.src &&
+      audio.src &&
+      (audio.getAttribute("src") === track.src ||
+        audio.src.indexOf(track.src) !== -1);
+    state.id = track.id;
+    state.src = track.src;
+    state.title = track.title;
+    if (!same) {
+      audio.src = track.src;
+      audio.loop = !!track.loop;
+    } else {
+      audio.loop = !!track.loop;
+    }
+    if (titleEl) titleEl.textContent = track.title;
+  }
+
+  function seekIfNeeded(t) {
+    if (!audio || typeof t !== "number" || t <= 0) return;
+    var apply = function () {
+      try {
+        if (Math.abs((audio.currentTime || 0) - t) > 0.35) {
+          audio.currentTime = t;
+        }
+      } catch (e) {
+        /* not seekable yet */
+      }
+    };
+    if (audio.readyState >= 1) apply();
+    else audio.addEventListener("loadedmetadata", apply, { once: true });
+  }
+
+  function playTrack(trackId, opts) {
+    opts = opts || {};
+    var track = TRACKS[trackId];
+    if (!track) return Promise.reject(new Error("unknown track: " + trackId));
+    applyTrack(track);
+    if (typeof opts.t === "number") {
+      state.t = opts.t;
+      seekIfNeeded(opts.t);
+    }
+    state.wantPlaying = true;
+    saveState();
+    updateUI();
+    var p = audio.play();
+    if (p && typeof p.then === "function") {
+      return p.catch(function () {
+        state.wantPlaying = false;
+        updateUI();
+        notifyLocals();
+        saveState();
+      });
+    }
+    return Promise.resolve();
+  }
+
+  function pause() {
+    if (!audio) return;
+    state.t = audio.currentTime || 0;
+    state.wantPlaying = false;
+    audio.pause();
+    saveState();
+    updateUI();
+    notifyLocals();
+  }
+
+  function toggle() {
+    ensureAudio();
+    if (!state.src && state.id && TRACKS[state.id]) {
+      applyTrack(TRACKS[state.id]);
+    }
+    if (!state.src) {
+      /* default to norte if nothing selected yet */
+      return playTrack("norte");
+    }
+    if (audio.paused) {
+      seekIfNeeded(state.t);
+      state.wantPlaying = true;
+      saveState();
+      var p = audio.play();
+      if (p && typeof p.then === "function") {
+        return p.catch(function () {
+          state.wantPlaying = false;
+          updateUI();
+          notifyLocals();
+          saveState();
+        });
+      }
+      return Promise.resolve();
+    }
+    pause();
+    return Promise.resolve();
+  }
+
+  function isPlaying() {
+    return !!(audio && !audio.paused);
+  }
+
+  function updateProgress() {
+    if (!progEl || !audio || !audio.duration || !isFinite(audio.duration)) {
+      if (progEl) progEl.style.width = "0%";
+      return;
+    }
+    var pct = Math.min(100, Math.max(0, (audio.currentTime / audio.duration) * 100));
+    progEl.style.width = pct + "%";
+  }
+
+  function updateUI() {
+    if (!bar) return;
+    var hasTrack = !!(state.title || state.src);
+    bar.classList.toggle("is-empty", !hasTrack);
+    bar.classList.toggle("is-playing", isPlaying());
+    if (titleEl) {
+      titleEl.textContent = hasTrack ? state.title : "Música";
+    }
+    if (btnEl) {
+      var playing = isPlaying();
+      btnEl.textContent = playing ? "Pausar" : "Tocar";
+      btnEl.setAttribute(
+        "aria-label",
+        playing ? "Pausar música" : "Tocar música"
+      );
+    }
+    updateProgress();
+    measureOffset();
+  }
+
+  function notifyLocals() {
+    if (syncingLocal) return;
+    syncingLocal = true;
+    try {
+      document.querySelectorAll("[data-viagens-play]").forEach(function (el) {
+        var id = el.getAttribute("data-viagens-play");
+        var playing = isPlaying() && state.id === id;
+        el.textContent = playing ? "Pausar" : "Tocar";
+        el.setAttribute(
+          "aria-pressed",
+          playing ? "true" : "false"
+        );
+      });
+    } finally {
+      syncingLocal = false;
+    }
+  }
+
+  function measureOffset() {
+    if (!bar) return;
+    var h = Math.ceil(bar.getBoundingClientRect().height);
+    document.documentElement.style.setProperty(
+      "--viagens-player-offset",
+      h + "px"
+    );
+  }
+
+  function freezeForNav() {
+    if (!audio) {
+      saveState();
+      return;
+    }
+    var wasPlaying = !audio.paused;
+    state.t = audio.currentTime || state.t || 0;
+    if (wasPlaying) {
+      state.wantPlaying = true;
+      audio.pause();
+    }
+    saveState();
+  }
+
+  function tryResume() {
+    if (!state.wantPlaying || !state.src) {
+      updateUI();
+      notifyLocals();
+      return;
+    }
+    var track =
+      (state.id && TRACKS[state.id]) ||
+      Object.keys(TRACKS)
+        .map(function (k) {
+          return TRACKS[k];
+        })
+        .find(function (t) {
+          return t.src === state.src;
+        });
+    if (track) applyTrack(track);
+    else {
+      ensureAudio();
+      audio.src = state.src;
+      if (titleEl) titleEl.textContent = state.title || "Música";
+    }
+    seekIfNeeded(state.t);
+    var p = audio.play();
+    if (p && typeof p.then === "function") {
+      p.then(function () {
+        updateUI();
+        notifyLocals();
+      }).catch(function () {
+        /* Autoplay blocked after cross-page nav — leave bar ready */
+        state.wantPlaying = true;
+        updateUI();
+        notifyLocals();
+        saveState();
+      });
+    } else {
+      updateUI();
+      notifyLocals();
+    }
+  }
+
+  function injectBar() {
+    if (document.getElementById("viagens-player-bar")) return;
+
+    var style = document.createElement("style");
+    style.id = "viagens-player-style";
+    style.textContent =
+      ":root{--viagens-player-offset:0px}" +
+      "html.viagens-player-on{scroll-padding-top:calc(var(--viagens-player-offset) + 16px)}" +
+      "html.viagens-player-on body{padding-top:var(--viagens-player-offset)!important}" +
+      "html.viagens-player-on .topbar{top:var(--viagens-player-offset)!important}" +
+      "#viagens-player-bar{" +
+      "position:fixed;top:0;left:0;right:0;z-index:10000;" +
+      "display:flex;align-items:center;gap:10px;" +
+      "padding:8px 14px calc(8px);padding-top:calc(8px + env(safe-area-inset-top,0px));" +
+      "background:rgba(6,18,22,.92);color:#e8f6f2;" +
+      "backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);" +
+      "border-bottom:1px solid rgba(158,240,216,.18);" +
+      "font:600 13px/1.2 system-ui,-apple-system,sans-serif;" +
+      "box-shadow:0 8px 28px rgba(0,0,0,.28)" +
+      "}" +
+      "#viagens-player-bar.is-empty #viagens-player-title{opacity:.55}" +
+      "#viagens-player-mark{" +
+      "flex:0 0 auto;width:28px;height:28px;border-radius:9px;" +
+      "display:grid;place-items:center;font-size:13px;" +
+      "background:linear-gradient(145deg,#1ec8b0,#0a7f72);color:#04151a" +
+      "}" +
+      "#viagens-player-bar.is-playing #viagens-player-mark{" +
+      "animation:viagens-pulse 1.4s ease-in-out infinite" +
+      "}" +
+      "@keyframes viagens-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}" +
+      "#viagens-player-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}" +
+      "#viagens-player-title{" +
+      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" +
+      "letter-spacing:.02em" +
+      "}" +
+      "#viagens-player-track{" +
+      "height:3px;border-radius:999px;background:rgba(231,246,242,.12);overflow:hidden" +
+      "}" +
+      "#viagens-player-progress{" +
+      "display:block;height:100%;width:0%;" +
+      "background:linear-gradient(90deg,#9ef0d8,#1ec8b0,#ff7a45);" +
+      "transition:width .2s linear" +
+      "}" +
+      "#viagens-player-btn{" +
+      "flex:0 0 auto;cursor:pointer;" +
+      "padding:8px 14px;border-radius:999px;" +
+      "border:1px solid rgba(158,240,216,.35);" +
+      "background:rgba(158,240,216,.12);color:#9ef0d8;" +
+      "font:700 12px/1 system-ui,-apple-system,sans-serif;" +
+      "letter-spacing:.08em;text-transform:uppercase" +
+      "}" +
+      "#viagens-player-btn:hover{background:rgba(158,240,216,.22)}" +
+      "#viagens-player-btn:focus-visible{outline:2px solid #9ef0d8;outline-offset:2px}" +
+      "@media(prefers-reduced-motion:reduce){" +
+      "#viagens-player-bar.is-playing #viagens-player-mark{animation:none}" +
+      "#viagens-player-progress{transition:none}" +
+      "}" +
+      "@media print{#viagens-player-bar{display:none!important}" +
+      "html.viagens-player-on body{padding-top:0!important}" +
+      "html.viagens-player-on .topbar{top:0!important}}";
+    document.head.appendChild(style);
+
+    bar = document.createElement("div");
+    bar.id = "viagens-player-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Controle de música");
+    bar.innerHTML =
+      '<span id="viagens-player-mark" aria-hidden="true">♪</span>' +
+      '<div id="viagens-player-meta">' +
+      '<div id="viagens-player-title">Música</div>' +
+      '<div id="viagens-player-track" aria-hidden="true">' +
+      '<span id="viagens-player-progress"></span>' +
+      "</div></div>" +
+      '<button type="button" id="viagens-player-btn">Tocar</button>';
+
+    document.body.prepend(bar);
+    document.documentElement.classList.add("viagens-player-on");
+
+    titleEl = document.getElementById("viagens-player-title");
+    btnEl = document.getElementById("viagens-player-btn");
+    progEl = document.getElementById("viagens-player-progress");
+
+    btnEl.addEventListener("click", function () {
+      toggle();
+    });
+
+    window.addEventListener("resize", measureOffset);
+    measureOffset();
+  }
+
+  function wireLocalButtons() {
+    document.querySelectorAll("[data-viagens-play]").forEach(function (el) {
+      if (el.__viagensWired) return;
+      el.__viagensWired = true;
+      el.addEventListener("click", function () {
+        var id = el.getAttribute("data-viagens-play");
+        if (!id || !TRACKS[id]) return;
+        if (isPlaying() && state.id === id) {
+          pause();
+        } else {
+          playTrack(id, { t: state.id === id ? state.t : 0 });
+        }
+      });
+    });
+  }
+
+  function onPageHide() {
+    freezeForNav();
+  }
+
+  function onVisibility() {
+    if (document.visibilityState === "hidden") {
+      freezeForNav();
+    } else if (document.visibilityState === "visible" && state.wantPlaying) {
+      tryResume();
+    }
+  }
+
+  function init() {
+    loadState();
+    injectBar();
+    wireLocalButtons();
+    updateUI();
+    notifyLocals();
+
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    /* pageshow from bfcache: re-sync UI; audio was paused on hide */
+    window.addEventListener("pageshow", function (ev) {
+      loadState();
+      if (ev.persisted) {
+        if (audio) {
+          try {
+            audio.pause();
+          } catch (e) {
+            /* ignore */
+          }
+        }
+      }
+      tryResume();
+    });
+
+    tryResume();
+  }
+
+  window.ViagensPlayer = {
+    tracks: TRACKS,
+    play: function (trackId) {
+      return playTrack(trackId);
+    },
+    pause: pause,
+    toggle: toggle,
+    isPlaying: isPlaying,
+    getState: function () {
+      return {
+        id: state.id,
+        src: state.src,
+        title: state.title,
+        t: audio ? audio.currentTime || state.t : state.t,
+        wantPlaying: state.wantPlaying,
+        playing: isPlaying()
+      };
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

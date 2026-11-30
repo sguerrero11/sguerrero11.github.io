@@ -645,9 +645,8 @@ body {
       <span>🍋</span><span>🌴</span><span>🎊</span><span>🥥</span><span>🍓</span>
     </div>
     <div id="audio-controls">
-      <audio id="audio-player" src="../magalenha.mp3" preload="metadata"></audio>
       <span class="audio-hint">Trilha da festa</span>
-      <button type="button" id="play-pause-btn">Tocar</button>
+      <button type="button" id="play-pause-btn" data-viagens-play="lele" aria-label="Tocar ou pausar a trilha da festa">Tocar</button>
     </div>
     <div class="scroll-hint">Rola pra baixo</div>
   </div>
@@ -1810,30 +1809,7 @@ body {
   </div>
 </div>
 
-<script>
-(function () {
-  var audioPlayer = document.getElementById("audio-player");
-  var playPauseBtn = document.getElementById("play-pause-btn");
-  if (!audioPlayer || !playPauseBtn) return;
-
-  playPauseBtn.addEventListener("click", function () {
-    if (audioPlayer.paused) {
-      audioPlayer.play();
-      playPauseBtn.textContent = "Pausar";
-    } else {
-      audioPlayer.pause();
-      playPauseBtn.textContent = "Tocar";
-    }
-  });
-
-  audioPlayer.addEventListener("play", function () {
-    playPauseBtn.textContent = "Pausar";
-  });
-  audioPlayer.addEventListener("pause", function () {
-    playPauseBtn.textContent = "Tocar";
-  });
-})();
-</script>
+<script src="/assets/player.js" defer></script>
 
 </body>
 </html>

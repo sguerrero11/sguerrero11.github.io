@@ -259,9 +259,8 @@ footer{
   </div>
   <!-- Audio: "Samba Carnival Groove" by Nargo — CC BY-NC-ND 3.0 — https://archive.org/details/jamendo-605974 -->
   <div id="audio-controls">
-    <audio id="audio-player" src="carnaval.mp3" preload="metadata" loop></audio>
     <span class="audio-hint">Trilha do Carnaval</span>
-    <button type="button" id="play-pause-btn" aria-label="Tocar ou pausar a trilha do Carnaval">Tocar</button>
+    <button type="button" id="play-pause-btn" data-viagens-play="norte" aria-label="Tocar ou pausar a trilha do Carnaval">Tocar</button>
     <p class="audio-credit">Música: <a href="https://archive.org/details/jamendo-605974" rel="noopener noreferrer" target="_blank">Samba Carnival Groove</a> · Nargo · <a href="https://creativecommons.org/licenses/by-nc-nd/3.0/" rel="noopener noreferrer" target="_blank">CC BY-NC-ND 3.0</a></p>
   </div>
   <svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C150 80 300 0 450 30 S750 75 900 35 1050 5 1200 40 V70 H0Z"/></svg>
@@ -399,32 +398,7 @@ footer{
     });
   }
 })();
-
-(function () {
-  var audioPlayer = document.getElementById("audio-player");
-  var playPauseBtn = document.getElementById("play-pause-btn");
-  if (!audioPlayer || !playPauseBtn) return;
-
-  playPauseBtn.addEventListener("click", function () {
-    if (audioPlayer.paused) {
-      audioPlayer.play();
-      playPauseBtn.textContent = "Pausar";
-    } else {
-      audioPlayer.pause();
-      playPauseBtn.textContent = "Tocar";
-    }
-  });
-
-  audioPlayer.addEventListener("play", function () {
-    playPauseBtn.textContent = "Pausar";
-  });
-  audioPlayer.addEventListener("pause", function () {
-    playPauseBtn.textContent = "Tocar";
-  });
-  audioPlayer.addEventListener("ended", function () {
-    playPauseBtn.textContent = "Tocar";
-  });
-})();
 </script>
+<script src="/assets/player.js" defer></script>
 </body>
 </html>

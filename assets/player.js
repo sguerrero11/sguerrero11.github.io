@@ -7,6 +7,12 @@
 
   var STORAGE_KEY = "viagens-player-v1";
   var TRACKS = {
+    home: {
+      id: "home",
+      src: "/assets/espera.mp3",
+      title: "Espera · Bossa",
+      loop: true
+    },
     norte: {
       id: "norte",
       src: "/norte/carnaval.mp3",
@@ -27,6 +33,7 @@
     }
   };
   var DEFAULT_TRACK_ID = "norte";
+  var HOME_TRACK_ID = "home";
 
   var state = {
     id: null,
@@ -43,6 +50,17 @@
   var progEl = null;
   var syncingLocal = false;
   var persistTimer = null;
+  var hadStoredState = false;
+  var unmuteOnGestureBound = false;
+
+  function isHomePath() {
+    var p = location.pathname || "/";
+    return p === "/" || p === "/index.html";
+  }
+
+  function defaultTrackId() {
+    return isHomePath() ? HOME_TRACK_ID : DEFAULT_TRACK_ID;
+  }
 
   function loadState() {
     try {
@@ -50,6 +68,7 @@
       if (!raw) return;
       var parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object") return;
+      hadStoredState = true;
       if (parsed.id && TRACKS[parsed.id]) {
         state.id = parsed.id;
         state.src = TRACKS[parsed.id].src;
@@ -181,16 +200,7 @@
     state.wantPlaying = true;
     saveState();
     updateUI();
-    var p = audio.play();
-    if (p && typeof p.then === "function") {
-      return p.catch(function () {
-        state.wantPlaying = false;
-        updateUI();
-        notifyLocals();
-        saveState();
-      });
-    }
-    return Promise.resolve();
+    return playAudible({ allowMutedFallback: false });
   }
 
   function pause() {
@@ -203,29 +213,90 @@
     notifyLocals();
   }
 
+  function bindUnmuteOnGesture() {
+    if (unmuteOnGestureBound || !audio) return;
+    unmuteOnGestureBound = true;
+    var unmute = function () {
+      if (!audio) return;
+      try {
+        audio.muted = false;
+      } catch (e) {
+        /* ignore */
+      }
+      document.removeEventListener("pointerdown", unmute, true);
+      document.removeEventListener("keydown", unmute, true);
+      unmuteOnGestureBound = false;
+      updateUI();
+    };
+    document.addEventListener("pointerdown", unmute, true);
+    document.addEventListener("keydown", unmute, true);
+  }
+
+  function playAudible(opts) {
+    opts = opts || {};
+    ensureAudio();
+    audio.muted = false;
+    var p = audio.play();
+    if (p && typeof p.then === "function") {
+      return p
+        .then(function () {
+          updateUI();
+          notifyLocals();
+        })
+        .catch(function () {
+          if (!opts.allowMutedFallback) {
+            /* keepWantOnBlock: cross-page resume — leave sticky bar armed */
+            if (!opts.keepWantOnBlock) {
+              state.wantPlaying = false;
+            } else {
+              state.wantPlaying = true;
+            }
+            updateUI();
+            notifyLocals();
+            saveState();
+            return;
+          }
+          /* Autoplay policy: muted start, then unmute on first gesture */
+          audio.muted = true;
+          return audio
+            .play()
+            .then(function () {
+              try {
+                audio.muted = false;
+              } catch (e) {
+                /* ignore */
+              }
+              if (audio.muted) bindUnmuteOnGesture();
+              state.wantPlaying = true;
+              updateUI();
+              notifyLocals();
+              saveState();
+            })
+            .catch(function () {
+              audio.muted = false;
+              state.wantPlaying = true;
+              updateUI();
+              notifyLocals();
+              saveState();
+            });
+        });
+    }
+    return Promise.resolve();
+  }
+
   function toggle() {
     ensureAudio();
     if (!state.src && state.id && TRACKS[state.id]) {
       applyTrack(TRACKS[state.id]);
     }
     if (!state.src) {
-      /* default to norte if nothing selected yet */
-      return playTrack("norte");
+      return playTrack(defaultTrackId());
     }
     if (audio.paused) {
       seekIfNeeded(state.t);
       state.wantPlaying = true;
       saveState();
-      var p = audio.play();
-      if (p && typeof p.then === "function") {
-        return p.catch(function () {
-          state.wantPlaying = false;
-          updateUI();
-          notifyLocals();
-          saveState();
-        });
-      }
-      return Promise.resolve();
+      return playAudible({ allowMutedFallback: false });
     }
     pause();
     return Promise.resolve();
@@ -291,7 +362,8 @@
     );
   }
 
-  function freezeForNav() {
+  function freezeForNav(opts) {
+    opts = opts || {};
     if (!audio) {
       saveState();
       return;
@@ -299,13 +371,35 @@
     var wasPlaying = !audio.paused;
     state.t = audio.currentTime || state.t || 0;
     if (wasPlaying) {
-      state.wantPlaying = true;
+      /* Leaving homepage elevator music: stop and do not resume on trip pages */
+      if (opts.stopHomeElevator && state.id === HOME_TRACK_ID) {
+        state.wantPlaying = false;
+      } else {
+        state.wantPlaying = true;
+      }
       audio.pause();
+    } else if (opts.stopHomeElevator && state.id === HOME_TRACK_ID) {
+      state.wantPlaying = false;
     }
     saveState();
   }
 
   function tryResume() {
+    /* Never auto-start homepage elevator music off `/` */
+    if (state.id === HOME_TRACK_ID && !isHomePath()) {
+      state.wantPlaying = false;
+      if (audio && !audio.paused) {
+        try {
+          audio.pause();
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      updateUI();
+      notifyLocals();
+      saveState();
+      return;
+    }
     if (!state.wantPlaying || !state.src) {
       updateUI();
       notifyLocals();
@@ -327,22 +421,35 @@
       if (titleEl) titleEl.textContent = state.title || "Música";
     }
     seekIfNeeded(state.t);
-    var p = audio.play();
-    if (p && typeof p.then === "function") {
-      p.then(function () {
-        updateUI();
-        notifyLocals();
-      }).catch(function () {
-        /* Autoplay blocked after cross-page nav — leave bar ready */
-        state.wantPlaying = true;
-        updateUI();
-        notifyLocals();
-        saveState();
-      });
-    } else {
-      updateUI();
-      notifyLocals();
+    playAudible({ allowMutedFallback: false, keepWantOnBlock: true });
+  }
+
+  function tryHomeAutoplay() {
+    if (!isHomePath()) return;
+    /* Resume a non-home track the user already wanted */
+    if (state.wantPlaying && state.id && state.id !== HOME_TRACK_ID) {
+      return;
     }
+    /* User paused the elevator track mid-session — leave paused */
+    if (
+      hadStoredState &&
+      state.id === HOME_TRACK_ID &&
+      !state.wantPlaying &&
+      state.t > 0.5
+    ) {
+      return;
+    }
+    var home = TRACKS[HOME_TRACK_ID];
+    if (!home) return;
+    applyTrack(home);
+    if (!(hadStoredState && state.id === HOME_TRACK_ID && state.t > 0)) {
+      state.t = 0;
+    }
+    seekIfNeeded(state.t);
+    state.wantPlaying = true;
+    saveState();
+    updateUI();
+    playAudible({ allowMutedFallback: true });
   }
 
   function injectBar() {
@@ -452,12 +559,15 @@
   }
 
   function onPageHide() {
-    freezeForNav();
+    freezeForNav({
+      stopHomeElevator: isHomePath() && state.id === HOME_TRACK_ID
+    });
   }
 
   function onVisibility() {
     if (document.visibilityState === "hidden") {
-      freezeForNav();
+      /* Tab blur only — keep wantPlaying so homepage elevator can resume */
+      freezeForNav({ stopHomeElevator: false });
     } else if (document.visibilityState === "visible" && state.wantPlaying) {
       tryResume();
     }
@@ -465,7 +575,7 @@
 
   function ensureDefaultTrack() {
     if (state.src || (state.id && TRACKS[state.id])) return;
-    var def = TRACKS[DEFAULT_TRACK_ID];
+    var def = TRACKS[defaultTrackId()];
     if (!def) return;
     state.id = def.id;
     state.src = def.src;
@@ -485,23 +595,33 @@
     window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibility);
 
-    /* pageshow from bfcache: re-sync UI; audio was paused on hide */
+    /* bfcache restore only — initial load handled below (avoid double autoplay) */
     window.addEventListener("pageshow", function (ev) {
+      if (!ev.persisted) return;
       loadState();
       ensureDefaultTrack();
-      if (ev.persisted) {
-        if (audio) {
-          try {
-            audio.pause();
-          } catch (e) {
-            /* ignore */
-          }
+      if (audio) {
+        try {
+          audio.pause();
+        } catch (e) {
+          /* ignore */
         }
       }
-      tryResume();
+      if (
+        isHomePath() &&
+        !(state.wantPlaying && state.id && state.id !== HOME_TRACK_ID)
+      ) {
+        tryHomeAutoplay();
+      } else {
+        tryResume();
+      }
     });
 
-    tryResume();
+    if (isHomePath()) {
+      tryHomeAutoplay();
+    } else {
+      tryResume();
+    }
   }
 
   window.ViagensPlayer = {

@@ -329,7 +329,7 @@ footer{
     return s || "sem_tag";
   }
 
-  function askGate() {
+  function requireArpexPassword() {
     var pwd = window.prompt("Senha para alterar a galeria:");
     if (pwd === null) return false;
     if (pwd !== cfg.gatePassword) {
@@ -754,7 +754,7 @@ footer{
   }
 
   function deletePhoto(publicId, trip) {
-    if (!askGate()) return;
+    if (!requireArpexPassword()) return;
     if (!window.confirm("Excluir esta foto de " + trip.label + "?")) return;
     var token = getToken(publicId);
     if (!token) {
@@ -781,7 +781,7 @@ footer{
   }
 
   function editTag(publicId, trip) {
-    if (!askGate()) return;
+    if (!requireArpexPassword()) return;
     var current = galleryMeta[publicId] || tagInfoFromResource(
       (tripResources[trip.id] || []).find(function (r) {
         return r.public_id === publicId;
@@ -828,6 +828,10 @@ footer{
     }
     tagRaw = String(tagRaw).trim() || "geral";
     var tagSlug = slugify(tagRaw);
+    if (!requireArpexPassword()) {
+      setStatus("Envio cancelado.", "err");
+      return;
+    }
     uploadBtn.disabled = true;
     setStatus("Enviando " + files.length + " imagem(ns)…");
     var done = 0;

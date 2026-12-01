@@ -3,8 +3,8 @@ window.FOTOS_CONFIG = {
   cloudName: "ajifi5vw",
   uploadPreset: "viagens_unsigned",
   folder: "viagens",
-  /* Family shared-site gate — intentional client password, not a cloud secret. */
-  gatePassword: "arpex",
+  /* Family shared-site gate — same as SITE_GATE (assets/secrets.js). */
+  gatePassword: (typeof window !== "undefined" && window.SITE_GATE && window.SITE_GATE.password) || "arpex",
   metaTag: "viagens_gallery_meta",
   /* Chronological: oldest → newest */
   trips: [

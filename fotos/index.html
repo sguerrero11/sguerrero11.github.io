@@ -231,6 +231,7 @@ footer{
   <div class="lightbox-actions" id="lightbox-actions"></div>
 </div>
 
+<script src="/assets/secrets.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
@@ -330,9 +331,11 @@ footer{
   }
 
   function requireArpexPassword() {
+    /* Always prompt for destructive gallery edits (do not reuse trip-secret session unlock). */
+    var expected = (window.SITE_GATE && window.SITE_GATE.password) || cfg.gatePassword;
     var pwd = window.prompt("Senha para alterar a galeria:");
     if (pwd === null) return false;
-    if (pwd !== cfg.gatePassword) {
+    if (pwd !== expected) {
       window.alert("Senha incorreta.");
       return false;
     }

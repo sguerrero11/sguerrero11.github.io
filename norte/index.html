@@ -12,6 +12,7 @@
 <meta property="og:locale" content="pt_BR">
 <link rel="canonical" href="https://sguerrero11.github.io/norte/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Source+Sans+3:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/secrets.css">
 <style>
 :root{
   --bg:#fff7ea;--ink:#0e2f3a;--muted:#55707a;--card:#ffffff;--line:#f0e3cc;
@@ -320,7 +321,7 @@ footer{
   <div class="flight-group">
     <h3>Elen e Asafe</h3>
     <div class="pass"><div class="a"><small>Ida · terça, 2 de fevereiro</small><strong>GIG → JPA</strong><p>Sai do Rio 13:00<br>Chega a João Pessoa 15:55</p></div><div class="b"><small>GOL</small><b>G3 1954</b><small>Direto · 2h55</small></div></div>
-    <p class="muted" style="margin:10px 0 0;font-size:13px">Entram na rota em João Pessoa (2–4 fev), em vez de voar para Natal com o primeiro grupo. Reserva NSPERH (confirmada).</p>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">Entram na rota em João Pessoa (2–4 fev), em vez de voar para Natal com o primeiro grupo. Reserva <span class="secret" data-secret="NSPERH"></span> (confirmada).</p>
   </div>
 
   <div class="shared-return"><b>Volta em conjunto</b> — mesmo voo para os dois grupos</div>
@@ -394,6 +395,7 @@ footer{
   }
 })();
 </script>
+<script src="/assets/secrets.js" defer></script>
 <script src="/assets/player.js" defer></script>
 </body>
 </html>
